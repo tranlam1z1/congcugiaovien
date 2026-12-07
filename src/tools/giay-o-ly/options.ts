@@ -102,7 +102,10 @@ const lines = (text: string, charMm: number, width: number) =>
   Math.ceil((text.trim().length * charMm) / Math.max(1, width));
 
 /** Chiều cao dành cho đầu phiếu (trường, họ tên, tiêu đề); khổ nhỏ thì chữ xuống dòng. */
-export const headerHeight = ({ title, school, showNameLine }: Options, width: number) => {
+export const headerHeight = (
+  { title, school, showNameLine }: Pick<Options, 'title' | 'school' | 'showNameLine'>,
+  width: number,
+) => {
   const height =
     lines(school, 2.8, width) * 6 +
     (showNameLine ? 9 : 0) +
