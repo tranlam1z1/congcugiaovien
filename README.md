@@ -95,10 +95,14 @@ Font chọn được khai báo ở [fonts.ts](src/core/print/fonts.ts): thêm fi
 chữ số, xem trước và PDF tự dùng được. Ký tự font không có (ví dụ một số ký hiệu hình) sẽ mất
 trong PDF: vẽ bằng viền hoặc SVG.
 
+## Dùng offline
+
+`npm run build` sinh `dist/sw.js` ([sw.mjs](scripts/sw.mjs)) tải sẵn toàn bộ bản build sau lần mở
+đầu. Chỉ chạy ở bản build, trên `localhost` hoặc HTTPS. Bản mới có hiệu lực sau khi đóng hết thẻ.
+
 ## Chưa làm
 
 Đã có đủ 60 công cụ của cả 4 giai đoạn (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
-thanh toán và quản trị (PRD mục 6–7), PWA offline, font tập viết HP001 (`tap-viet-chu` đang dùng
-Playwrite VN, đổi ở [cursive.ts](src/core/handwriting/cursive.ts)). `tron-de-trac-nghiem` chưa nhập
-được file .docx (phần mở rộng của PRD). Email liên hệ để trống trong
+thanh toán và quản trị (PRD mục 6–7), font tập viết HP001 (`tap-viet-chu` đang dùng
+Playwrite VN, đổi ở [cursive.ts](src/core/handwriting/cursive.ts)). Email liên hệ để trống trong
 [src/core/site.ts](src/core/site.ts) nên form Góp ý chưa bật.

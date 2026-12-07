@@ -30,3 +30,10 @@ if (prerendered && trim(prerendered) === trim(location.pathname)) {
   root.replaceChildren();
   createRoot(root).render(app);
 }
+
+// Dùng offline. Chỉ bật ở bản build để không giữ file cũ khi đang phát triển.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((error: unknown) => console.error(error));
+  });
+}
