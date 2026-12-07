@@ -52,7 +52,7 @@ test('menu Lớp mở trang lớp xếp theo môn', async ({ page }) => {
 
 test('ghim và dùng gần đây được nhớ sau khi tải lại', async ({ page }) => {
   await page.goto('/sudoku');
-  await expect(page.getByText('Công cụ này đang được làm')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sudoku' })).toBeVisible();
   await page.getByRole('button', { name: 'Ghim Sudoku' }).first().click();
   await page.goto('/');
   await page.reload();

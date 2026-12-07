@@ -13,6 +13,17 @@ const meta: ToolMeta = {
   keywords: ['quy luật', 'dãy số', 'mẫu lặp', 'logic'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn dạng dãy, phạm vi số và kiểu lặp.',
+    'Học sinh điền hoặc vẽ, tô vào ô trống.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Dãy màu in đen trắng được không?',
+      answer: 'Không nên. Dãy màu cần in màu; máy in đen trắng thì chọn dãy hình hoặc dãy số.',
+    },
+  ],
 };
 
 export default meta;

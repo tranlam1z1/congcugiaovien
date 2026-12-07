@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['ảnh nét vẽ', 'tô màu từ ảnh', 'dò biên'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn ảnh, chỉnh độ chi tiết và độ dày nét.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Ảnh nào cho nét đẹp?',
+      answer: 'Ảnh rõ, nền đơn giản và tương phản cao.',
+    },
+  ],
 };
 
 export default meta;

@@ -13,6 +13,17 @@ const meta: ToolMeta = {
   keywords: ['câu đố', 'logic'],
   phase: 3,
   access: 'free',
+  guide: [
+    'Chọn cỡ lưới, độ khó và số bài mỗi trang.',
+    'Lớp nhỏ có thể dùng hình thay số ở lưới 4×4, 6×6.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Mỗi bài có mấy đáp án?',
+      answer: 'Chỉ một đáp án, in ở trang đáp án.',
+    },
+  ],
 };
 
 export default meta;

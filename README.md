@@ -97,7 +97,7 @@ trong PDF: vẽ bằng viền hoặc SVG.
 
 ## Chưa làm
 
-Giai đoạn 1 và 2 đã có đủ 37 công cụ (PRD mục 8). Còn 23 công cụ của giai đoạn 3–4, tài khoản, gói,
+Đã có đủ 60 công cụ của cả 4 giai đoạn (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
 thanh toán và quản trị (PRD mục 6–7), PWA offline, font tập viết HP001 (`tap-viet-chu` đang dùng
 Playwrite VN, đổi ở [cursive.ts](src/core/handwriting/cursive.ts)). `tron-de-trac-nghiem` chưa nhập
 được file .docx (phần mở rộng của PRD). Email liên hệ để trống trong

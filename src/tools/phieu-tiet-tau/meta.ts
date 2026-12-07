@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['âm nhạc', 'nhịp', 'phách', 'nốt nhạc'],
   phase: 4,
   access: 'pro',
+  guide: [
+    'Chọn nhịp, hình nốt và dạng bài.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Vì sao có ô nhịp không bị che?',
+      answer: 'Ô nhịp chỉ có một nốt thì để nguyên, tránh nhiều cách điền đúng.',
+    },
+  ],
 };
 
 export default meta;

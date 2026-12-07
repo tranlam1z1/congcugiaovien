@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['bảng âm vần', 'đánh vần', 'poster'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn nhóm âm vần, cỡ chữ và khổ ghép.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Bảng dài hơn một trang thì sao?',
+      answer: 'Công cụ tự chia thành nhiều bảng.',
+    },
+  ],
 };
 
 export default meta;

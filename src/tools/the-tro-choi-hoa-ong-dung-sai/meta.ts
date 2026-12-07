@@ -13,6 +13,17 @@ const meta: ToolMeta = {
   keywords: ['thẻ đúng sai', 'thẻ abcd', 'hoa', 'ong'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn loại thẻ, số bộ, cỡ và màu.',
+    'In ra giấy dày rồi cắt theo đường nét đứt.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'In đen trắng được không?',
+      answer: 'Được. Thẻ có chữ hoặc hình khác nhau nên vẫn phân biệt được khi không có màu.',
+    },
+  ],
 };
 
 export default meta;

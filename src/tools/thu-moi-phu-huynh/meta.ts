@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['giấy mời', 'họp phụ huynh', 'hồi đáp'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn mẫu thư, điền thời gian và địa điểm.',
+    'Dán danh sách học sinh để in mỗi em một thư.',
+  ],
+  faq: [
+    {
+      question: 'Danh sách tên có bị gửi đi đâu không?',
+      answer: 'Không. Mọi thứ xử lý trên máy của thầy cô.',
+    },
+  ],
 };
 
 export default meta;

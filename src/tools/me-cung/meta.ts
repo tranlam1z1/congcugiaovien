@@ -13,6 +13,17 @@ const meta: ToolMeta = {
   keywords: ['tìm đường', 'trò chơi', 'mê lộ'],
   phase: 3,
   access: 'free',
+  guide: [
+    'Chọn kiểu vuông, tròn hoặc phép tính.',
+    'Chỉnh kích thước cho vừa sức học sinh.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Mê cung có bao nhiêu đường đi đúng?',
+      answer: 'Chỉ một đường. Trang đáp án vẽ sẵn đường đó.',
+    },
+  ],
 };
 
 export default meta;
