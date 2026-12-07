@@ -74,7 +74,7 @@ trong PDF: vẽ bằng viền hoặc SVG.
 
 ## Chưa làm
 
-54 công cụ còn lại (đã xong `phieu-toan`, `phieu-tieng-viet`, `tinh-diem-xep-loai`, `giay-o-ly`,
+53 công cụ còn lại (đã xong `tap-viet-chu`, `phieu-toan`, `phieu-tieng-viet`, `tinh-diem-xep-loai`, `giay-o-ly`,
 `chia-nhom`, `tao-ma-qr`), tài khoản và quản trị (PRD mục 6–7), PWA offline, font tập viết HP001,
 xuất Word. Email liên hệ để trống trong
 [src/core/site.ts](src/core/site.ts) nên form Góp ý chưa bật.
