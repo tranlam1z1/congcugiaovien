@@ -13,6 +13,22 @@ const meta: ToolMeta = {
   keywords: ['giải toán', 'bài giải', 'nhiều hơn ít hơn', 'chia đều'],
   phase: 2,
   access: 'pro',
+  guide: [
+    'Chọn lớp, phạm vi số và các dạng toán.',
+    'Chọn số bài mỗi phiếu; mỗi bài có khung Bài giải để học sinh viết.',
+    'Bấm “Đổi bộ khác” để lấy bộ mới. Ghi lại mã đề nếu cần in lại đúng bộ đó.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Đề bài lấy từ đâu?',
+      answer: 'Công cụ tự ghép từ mẫu đề với tên, đồ vật và số ngẫu nhiên, không chép từ sách giáo khoa.',
+    },
+    {
+      question: 'Vì sao lớp 1 chỉ có hai dạng?',
+      answer: 'Danh sách dạng bài đổi theo lớp cho đúng mức độ.',
+    },
+  ],
 };
 
 export default meta;

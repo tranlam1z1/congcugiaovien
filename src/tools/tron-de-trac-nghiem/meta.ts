@@ -13,6 +13,26 @@ const meta: ToolMeta = {
   keywords: ['mã đề', 'đảo đề', 'đề thi', 'đáp án'],
   phase: 2,
   access: 'pro',
+  guide: [
+    'Dán đề: “Câu 1.”, mỗi phương án A. B. C. D. một dòng, đánh * trước đáp án đúng.',
+    'Xem số câu đọc được và sửa các câu được cảnh báo.',
+    'Chọn số mã đề, mã đầu tiên và cách đảo.',
+    'In, tải PDF hoặc xuất Word; bảng đáp án mọi mã nằm ở cuối.',
+  ],
+  faq: [
+    {
+      question: 'Phương án “Cả A và B” có bị đảo không?',
+      answer: 'Phương án bắt đầu bằng “Cả”, “Tất cả”, “Không có đáp án” luôn đứng cuối. Hãy kiểm tra lại nếu nội dung nhắc tới chữ cái của phương án khác.',
+    },
+    {
+      question: 'Nhập được file .docx không?',
+      answer: 'Chưa. Bạn chép nội dung từ Word rồi dán vào ô. Công thức và hình ảnh không dán được.',
+    },
+    {
+      question: 'Dữ liệu tôi nhập có gửi lên mạng không?',
+      answer: 'Không. Mọi thứ được xử lý và lưu ngay trên máy của bạn.',
+    },
+  ],
 };
 
 export default meta;
