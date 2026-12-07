@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['poster', 'nội quy lớp', 'khẩu hiệu', 'cửu chương', 'bảng chữ cái'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn loại bảng và khổ ghép.',
+    'Khi ghép A3, A2: in không thu nhỏ, cắt mép trắng rồi dán các tờ lại.',
+  ],
+  faq: [
+    {
+      question: 'Vì sao chữ ở chỗ nối bị chia đôi?',
+      answer: 'Poster được cắt thành nhiều tờ. Máy in chừa mép trắng nên có thể mất một ít nét ở chỗ nối; dùng in tràn lề nếu máy hỗ trợ.',
+    },
+  ],
 };
 
 export default meta;

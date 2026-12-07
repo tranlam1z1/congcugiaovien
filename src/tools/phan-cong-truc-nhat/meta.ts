@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['trực lớp', 'vệ sinh', 'phân công'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Nhập tổ và công việc.',
+    'Chọn xoay vòng theo tuần hoặc ngày, nhập ngày bắt đầu.',
+  ],
+  faq: [
+    {
+      question: 'Ngày nghỉ lễ có được bỏ qua không?',
+      answer: 'Chưa. Công cụ chỉ bỏ thứ Bảy, Chủ nhật khi xếp theo ngày.',
+    },
+  ],
 };
 
 export default meta;

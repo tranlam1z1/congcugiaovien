@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['flashcard', 'thẻ hình', 'clipart'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Nhập từ; chọn từ trong danh sách có sẵn hình hoặc tải ảnh lên.',
+    'In hai mặt, lật theo cạnh dài.',
+  ],
+  faq: [
+    {
+      question: 'Ảnh tải lên có được lưu không?',
+      answer: 'Không. Ảnh chỉ dùng trong lúc trang đang mở.',
+    },
+  ],
 };
 
 export default meta;

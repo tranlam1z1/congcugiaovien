@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['âm nhạc', 'nốt nhạc', 'khóa sol', 'khóa fa', 'khuông nhạc'],
   phase: 4,
   access: 'pro',
+  guide: [
+    'Chọn khóa, phạm vi nốt và cách gọi tên.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Đáp án ở đâu?',
+      answer: 'Trang cuối, đọc từ trái sang phải theo từng dòng.',
+    },
+  ],
 };
 
 export default meta;

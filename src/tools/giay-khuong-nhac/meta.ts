@@ -13,6 +13,16 @@ const meta: ToolMeta = {
   keywords: ['giấy chép nhạc', 'khóa sol', 'âm nhạc'],
   phase: 3,
   access: 'pro',
+  guide: [
+    'Chọn số khuông, khoảng cách và khóa nhạc.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'In hai tay cho đàn phím được không?',
+      answer: 'Được, chọn “Khuông kép”.',
+    },
+  ],
 };
 
 export default meta;
