@@ -26,7 +26,7 @@ const meta: ToolMeta = {
     },
     {
       question: 'Nhập được file .docx không?',
-      answer: 'Chưa. Bạn chép nội dung từ Word rồi dán vào ô. Công thức và hình ảnh không dán được.',
+      answer: 'Được, bấm “Nhập file Word”. Nội dung trong ô được thay bằng nội dung file; đáp án đúng cần có dấu * phía trước. Công thức và hình ảnh không đọc được.',
     },
     {
       question: 'Dữ liệu tôi nhập có gửi lên mạng không?',

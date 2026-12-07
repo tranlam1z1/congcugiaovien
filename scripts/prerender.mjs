@@ -3,6 +3,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { writeServiceWorker } from './sw.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
@@ -69,4 +70,7 @@ if (siteUrl) {
 }
 
 await rm(serverDir, { recursive: true, force: true });
+// Chạy sau cùng: service worker liệt kê mọi file đã ghi.
+const offline = await writeServiceWorker(dist);
+console.log(`Tải sẵn để dùng offline: ${offline.count} file, ${offline.megabytes.toFixed(1)} MB.`);
 console.log(`Đã prerender ${paths.length + 1} trang${siteUrl ? ' và sitemap.xml' : ''}.`);

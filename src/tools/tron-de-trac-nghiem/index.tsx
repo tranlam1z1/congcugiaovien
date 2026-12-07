@@ -18,6 +18,7 @@ import { emMm, fontFactor, wrapText } from '@/core/print/wrap';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
 import { letter, mix, parseExam, type Question, type Version } from './parse';
+import { ImportDocx } from './ImportDocx';
 import { examDocx, type ExamHeader } from './word';
 
 const SAMPLE = `Câu 1. Thủ đô của Việt Nam là thành phố nào?
@@ -251,6 +252,7 @@ export default function TronDe({ tool }: { tool: ToolMeta }) {
       }
       editor={
         <section aria-label="Nội dung đề" className="card flex flex-col gap-2 p-4">
+          <ImportDocx onText={(value) => patch({ text: value })} />
           <TextAreaField
             label="Dán đề vào đây"
             rows={12}

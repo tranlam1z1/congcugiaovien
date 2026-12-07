@@ -3,7 +3,7 @@ import { X_HEIGHT, type Shape } from '@/core/handwriting/cursive';
 import { MAX_PAGES, wrap } from '@/core/handwriting/lines';
 import { A4, packByHeight } from '@/core/print/paper';
 import { sheetHeaderHeight } from '@/core/print/SheetHeader';
-import type { Settings } from './options';
+import { blockOf, type Settings } from './options';
 
 export const MARGIN_MM = 10;
 
@@ -24,11 +24,13 @@ export type Row = {
 
 type Measure = (text: string) => Shape;
 
-/** Vùng kẻ: số ô trọn vẹn vừa trong trang. */
+/** Vùng kẻ: số ô trọn vẹn vừa trong trang; giấy kẻ theo khối thì chỉ lấy trọn khối. */
 export function grid(settings: Settings) {
   const header = sheetHeaderHeight(settings, A4.portrait.width - 2 * MARGIN_MM);
-  const columns = Math.floor((A4.portrait.width - 2 * MARGIN_MM) / settings.cell);
-  const rows = Math.floor((A4.portrait.height - 2 * MARGIN_MM - header) / settings.cell);
+  const block = blockOf(settings.paper) ?? 1;
+  const fit = (length: number) => Math.floor(length / (settings.cell * block)) * block;
+  const columns = fit(A4.portrait.width - 2 * MARGIN_MM);
+  const rows = fit(A4.portrait.height - 2 * MARGIN_MM - header);
   return { header, columns, rows, width: columns * settings.cell, height: rows * settings.cell };
 }
 

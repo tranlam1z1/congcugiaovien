@@ -69,6 +69,22 @@ test('PDF khớp bản in với cả ba kiểu chữ để tô', async ({ page }
   expect(errors).toEqual([]);
 });
 
+test('giấy ô li 4 và ô li 5: PDF khớp bản in', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page);
+  await openGroup(page, 'Cỡ chữ và giấy');
+  for (const paper of ['o-li-4', 'o-li-5']) {
+    await select(page, 'Loại giấy').selectOption(paper);
+    await expect(page.locator('.a4-page [data-grid]').nth(1)).toBeAttached();
+    const printed = await printPdf(page);
+    const exported = (await downloadFile(page, 'Tải PDF')).data;
+    const a = await rasterize(printed, 4);
+    const b = await rasterize(exported, 4);
+    // Nét ô li rất mảnh, lệch nửa điểm ảnh cũng bị đếm; ô bị tô đặc thì lệch hơn nhiều.
+    expect(difference(a, b), paper).toBeLessThan(0.025);
+  }
+});
+
 test('chữ không đè đầu phiếu, không ra ngoài lề ở mọi cỡ', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page);

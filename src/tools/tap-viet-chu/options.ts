@@ -6,10 +6,15 @@ export const CELLS = [4, 5, 6, 8] as const;
 
 export const PAPERS = [
   { value: 'o-ly', label: 'Ô ly' },
+  { value: 'o-li-4', label: 'Ô li 4 (khối 4 × 4)' },
+  { value: 'o-li-5', label: 'Ô li 5 (khối 5 × 5)' },
   { value: 'dong-ke', label: 'Dòng kẻ ngang' },
   { value: 'trang', label: 'Giấy trắng' },
 ] as const;
 export type Paper = (typeof PAPERS)[number]['value'];
+
+/** Số ô trên mỗi cạnh khối của giấy kẻ theo khối; giấy khác trả về `null`. */
+export const blockOf = (paper: Paper) => (paper === 'o-li-4' ? 4 : paper === 'o-li-5' ? 5 : null);
 
 export const STYLES = [
   { value: 'mo', label: 'Tô mờ' },
