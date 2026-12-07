@@ -4,7 +4,7 @@ import italic from '@expo-google-fonts/be-vietnam-pro/400Regular_Italic/BeVietna
 import medium from '@expo-google-fonts/be-vietnam-pro/500Medium/BeVietnamPro_500Medium.ttf?url';
 import regular from '@expo-google-fonts/be-vietnam-pro/400Regular/BeVietnamPro_400Regular.ttf?url';
 import semiBold from '@expo-google-fonts/be-vietnam-pro/600SemiBold/BeVietnamPro_600SemiBold.ttf?url';
-import { PRINT_FONTS } from '../print/fonts';
+import { PRINT_FONTS, type PrintFont } from '../print/fonts';
 
 export type PdfFontFace = {
   family: string;
@@ -12,6 +12,8 @@ export type PdfFontFace = {
   italic: boolean;
   /** TTF/OTF đầy đủ dấu tiếng Việt. */
   url: string;
+  /** Cùng hệ số với `size-adjust` của bản xem trước. */
+  scale?: number;
 };
 
 const DEFAULT_FAMILY = 'be vietnam pro';
@@ -23,12 +25,13 @@ const faces: PdfFontFace[] = [
   { family: DEFAULT_FAMILY, weight: 700, italic: false, url: bold },
   { family: DEFAULT_FAMILY, weight: 400, italic: true, url: italic },
   { family: DEFAULT_FAMILY, weight: 700, italic: true, url: boldItalic },
-  ...PRINT_FONTS.flatMap((font) =>
+  ...(PRINT_FONTS as readonly PrintFont[]).flatMap((font) =>
     font.files.map((file) => ({
       family: font.family.toLowerCase(),
       weight: file.weight,
       italic: false,
       url: file.url,
+      scale: font.scale,
     })),
   ),
 ];

@@ -1,5 +1,7 @@
 /**
- * Font chọn được trên phiếu in (đều giấy phép OFL, tự host).
+ * Font chọn được trên phiếu in, tự host. Đều giấy phép OFL, trừ các font XTTKCM
+ * (thư mục `font/`): bản quyền Xa Trục Thảo (Thủy Nguyễn), cấm thương mại dưới
+ * mọi hình thức.
  * Xem trước và PDF dùng chung file TTF nên khớp nhau.
  * HP001 chờ file và giấy phép của tác giả (PRD "Các điểm cần chốt").
  */
@@ -15,6 +17,15 @@ import playpenBold from '@expo-google-fonts/playpen-sans/700Bold/PlaypenSans_700
 import playwrite from '@expo-google-fonts/playwrite-vn/400Regular/PlaywriteVN_400Regular.ttf?url';
 import quicksand from '@expo-google-fonts/quicksand/400Regular/Quicksand_400Regular.ttf?url';
 import quicksandBold from '@expo-google-fonts/quicksand/700Bold/Quicksand_700Bold.ttf?url';
+import tvndc from '../../../font/XTTKCM-TVNDC.ttf?url';
+import tvndg from '../../../font/XTTKCM-TVNDG.ttf?url';
+import tvndkh from '../../../font/XTTKCM-TVNDKH.ttf?url';
+import tvtdc from '../../../font/XTTKCM-TVTDC.ttf?url';
+import tvtdg from '../../../font/XTTKCM-TVTDG.ttf?url';
+import tvtdkh from '../../../font/XTTKCM-TVTDKH.ttf?url';
+import tdc from '../../../font/XTTKCM-TDC.ttf?url';
+import tdg from '../../../font/XTTKCM-TDG.ttf?url';
+import tdkh from '../../../font/XTTKCM-TDKH.ttf?url';
 
 export type PrintFont = {
   id: string;
@@ -24,6 +35,8 @@ export type PrintFont = {
   digitWidth: number;
   /** Hệ số giãn dòng thêm cho font nét cao (chữ viết tay). */
   leading?: number;
+  /** Phóng font có chữ nhỏ so với cỡ chữ khai báo, để ngang với các font khác. */
+  scale?: number;
   /** Rỗng: font đã nạp sẵn cho giao diện. */
   files: { weight: number; url: string }[];
 };
@@ -32,6 +45,8 @@ const faces = (regular: string, bold?: string) => [
   { weight: 400, url: regular },
   ...(bold ? [{ weight: 700, url: bold }] : []),
 ];
+
+const XTT_SCALE = 2.2;
 
 export const PRINT_FONTS = [
   { id: 'be-vietnam-pro', label: 'Be Vietnam Pro', family: 'Be Vietnam Pro', digitWidth: 0.68, files: [] },
@@ -43,6 +58,15 @@ export const PRINT_FONTS = [
   { id: 'patrick-hand', label: 'Patrick Hand', family: 'Patrick Hand', digitWidth: 0.5, files: faces(patrickHand) },
   { id: 'pangolin', label: 'Pangolin', family: 'Pangolin', digitWidth: 0.69, files: faces(pangolin) },
   { id: 'playwrite-vn', label: 'Playwrite VN (viết tay)', family: 'Playwrite VN', digitWidth: 1.02, leading: 1.35, files: faces(playwrite) },
+  { id: 'xtt-tvndc', label: 'XTT Tập viết nét đều, co', family: 'XTTKCM-TVNDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndc) },
+  { id: 'xtt-tvndg', label: 'XTT Tập viết nét đều, giãn', family: 'XTTKCM-TVNDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndg) },
+  { id: 'xtt-tvndkh', label: 'XTT Tập viết nét đều, kết hợp', family: 'XTTKCM-TVNDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndkh) },
+  { id: 'xtt-tvtdc', label: 'XTT Tập viết thanh đậm, co', family: 'XTTKCM-TVTDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdc) },
+  { id: 'xtt-tvtdg', label: 'XTT Tập viết thanh đậm, giãn', family: 'XTTKCM-TVTDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdg) },
+  { id: 'xtt-tvtdkh', label: 'XTT Tập viết thanh đậm, kết hợp', family: 'XTTKCM-TVTDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdkh) },
+  { id: 'xtt-tdc', label: 'XTT Tập đồ, co', family: 'XTTKCM-TDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdc) },
+  { id: 'xtt-tdg', label: 'XTT Tập đồ, giãn', family: 'XTTKCM-TDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdg) },
+  { id: 'xtt-tdkh', label: 'XTT Tập đồ, kết hợp', family: 'XTTKCM-TDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdkh) },
 ] as const satisfies readonly PrintFont[];
 
 export type PrintFontId = (typeof PRINT_FONTS)[number]['id'];
@@ -52,9 +76,9 @@ export const getPrintFont = (id: string): PrintFont =>
   PRINT_FONTS.find((font) => font.id === id) ?? PRINT_FONTS[0];
 
 /** Trình duyệt chỉ tải file khi trang A4 thật sự dùng tới font. */
-export const PRINT_FONT_FACE_CSS = PRINT_FONTS.flatMap((font) =>
+export const PRINT_FONT_FACE_CSS = (PRINT_FONTS as readonly PrintFont[]).flatMap((font) =>
   font.files.map(
     (file) =>
-      `@font-face{font-family:'${font.family}';font-weight:${file.weight};font-display:block;src:url('${file.url}') format('truetype')}`,
+      `@font-face{font-family:'${font.family}';font-weight:${file.weight};font-display:block;src:url('${file.url}') format('truetype')${font.scale ? `;size-adjust:${font.scale * 100}%` : ''}}`,
   ),
 ).join('');

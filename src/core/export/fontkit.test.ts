@@ -26,7 +26,12 @@ const CHARS = [
 function fontFiles() {
   const root = 'node_modules/@expo-google-fonts';
   const packages = [...PRINT_FONTS.map((font) => font.id as string)];
-  return packages.flatMap((name) =>
+  // Font XTT nằm trong `font/`, không phải gói npm.
+  const local = PRINT_FONTS.filter((font) => font.id.startsWith('xtt-')).map((font) => ({
+    label: font.family as string,
+    path: `font/${font.family}.ttf`,
+  }));
+  const bundled = packages.flatMap((name) =>
     ['400Regular', '700Bold'].flatMap((weight) => {
       try {
         const dir = `${root}/${name}/${weight}`;
@@ -37,6 +42,7 @@ function fontFiles() {
       }
     }),
   );
+  return [...bundled, ...local];
 }
 
 const collect = (stream: NodeJS.ReadableStream) =>

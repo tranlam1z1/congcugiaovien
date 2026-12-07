@@ -248,10 +248,9 @@ export async function buildPdf(root: ParentNode, options: { title?: string } = {
   ) {
     const paint = parsePaint(style.color);
     if (!paint || !node.data.trim()) return;
-    const font = await loadFont(
-      findPdfFont(style.fontFamily, Number(style.fontWeight), style.fontStyle !== 'normal'),
-    );
-    const size = parseFloat(style.fontSize) * PT_PER_PX;
+    const face = findPdfFont(style.fontFamily, Number(style.fontWeight), style.fontStyle !== 'normal');
+    const font = await loadFont(face);
+    const size = parseFloat(style.fontSize) * PT_PER_PX * (face.scale ?? 1);
     const baseline = baselineOf(style);
     const transform = (text: string) => {
       const value = text.normalize('NFC');
@@ -341,15 +340,14 @@ export async function buildPdf(root: ParentNode, options: { title?: string } = {
       if (shape instanceof SVGTextElement) {
         const text = shape.textContent?.trim().normalize('NFC');
         if (!text || !fill) continue;
-        const font = await loadFont(
-          findPdfFont(style.fontFamily, Number(style.fontWeight), style.fontStyle !== 'normal'),
-        );
+        const face = findPdfFont(style.fontFamily, Number(style.fontWeight), style.fontStyle !== 'normal');
+        const font = await loadFont(face);
         const start = shape.getStartPositionOfChar(0);
         ctx.page.pushOperators(pushGraphicsState(), matrix);
         ctx.page.drawText(text, {
           x: start.x,
           y: -start.y,
-          size: parseFloat(style.fontSize),
+          size: parseFloat(style.fontSize) * (face.scale ?? 1),
           font,
           color: fill.color,
           opacity: fill.alpha * alpha * Number(style.fillOpacity),
