@@ -1,4 +1,5 @@
 import { CheckboxField, NumberField, SelectField, TextAreaField } from '@/components/fields';
+import { HANDWRITING_FONTS } from '@/core/handwriting/handwritingFonts';
 import { COLORS } from '@/core/handwriting/style';
 import {
   CELLS,
@@ -64,10 +65,16 @@ export function SizeFields({ settings, onChange }: Props) {
         options={SIZES.map((s) => ({ value: String(s), label: `${decimal(s)} ô` }))}
         onChange={(size) => onChange({ size: Number(size) })}
       />
+      {settings.handwriting.xtt && settings.size !== 2 && (
+        <p role="status" className="text-muted">
+          Font XTT theo mẫu chữ tiểu học: chọn 2 ô để chữ thường cao 2 ô li, b h k l cao 5 ô li,
+          đuôi g y xuống 3 ô li.
+        </p>
+      )}
       <SelectField
         label="Cạnh một ô"
         value={String(settings.cell)}
-        options={CELLS.map((c) => ({ value: String(c), label: `${c} mm` }))}
+        options={CELLS.map((c) => ({ value: String(c), label: `${decimal(c)} mm` }))}
         onChange={(cell) => onChange({ cell: Number(cell) })}
       />
       <SelectField
@@ -88,6 +95,15 @@ export function SizeFields({ settings, onChange }: Props) {
 export function StyleFields({ options, settings, onChange }: Props) {
   return (
     <>
+      <SelectField
+        label="Font chữ mẫu"
+        value={settings.handwriting.value}
+        options={HANDWRITING_FONTS}
+        onChange={(handwriting) => onChange({ handwriting })}
+      />
+      {settings.handwriting.xtt && settings.style === 'cham' && (
+        <p className="text-muted">Dòng tô nét chấm dùng font XTT nét chấm cùng kiểu.</p>
+      )}
       <SelectField
         label="Kiểu chữ để tô"
         value={settings.style}

@@ -34,14 +34,24 @@ export function grid(settings: Settings) {
   return { header, columns, rows, width: columns * settings.cell, height: rows * settings.cell };
 }
 
-/** Số mm trên một đơn vị font. */
-export const scaleOf = ({ size, cell }: Settings) => (size * cell) / X_HEIGHT;
+/** Số mm trên một đơn vị font. `xHeight`: chiều cao chữ thường của font (`Handwriting.xHeight`). */
+export const scaleOf = ({ size, cell }: Settings, xHeight = X_HEIGHT) => (size * cell) / xHeight;
 
-export function buildRows(lines: string[], settings: Settings, measure: Measure): Row[] {
+/** Làm tròn lên bội của `step` ô. */
+const roundUp = (cells: number, step: number) => Math.ceil(cells / step) * step;
+
+export function buildRows(
+  lines: string[],
+  settings: Settings,
+  measure: Measure,
+  xHeight = X_HEIGHT,
+): Row[] {
   const { size, cell } = settings;
   const { width } = grid(settings);
-  const scale = scaleOf(settings);
-  const indent = cell;
+  const scale = scaleOf(settings, xHeight);
+  // Giấy ô li 4, ô li 5: chân chữ nằm trên dòng kẻ đậm, chữ bắt đầu ở một đường kẻ dọc đậm.
+  const block = blockOf(settings.paper) ?? 1;
+  const indent = cell * block;
   const right = width - 0.5;
   const widthOf = (text: string) => {
     const { minX, maxX } = measure(text);
@@ -58,13 +68,14 @@ export function buildRows(lines: string[], settings: Settings, measure: Measure)
       const above = Math.max(toCells(shape.rise), toCells(1));
       const below = toCells(shape.drop);
       // Một ô trống phía trên để dòng sau không dính dòng trước.
-      const row = { cells: 1 + above + below, baseline: 1 + above, text };
+      const baseline = roundUp(1 + above, block);
+      const row = { cells: roundUp(baseline + below, block), baseline, text };
 
       const at = [indent];
       if (settings.repeat) {
         const span = widthOf(text);
         for (;;) {
-          const next = Math.ceil((at[at.length - 1]! + span + gap) / cell) * cell;
+          const next = Math.ceil((at[at.length - 1]! + span + gap) / indent) * indent;
           if (next + span > right) break;
           at.push(next);
         }

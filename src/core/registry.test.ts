@@ -10,7 +10,7 @@ const countBy = (keys: (string | number)[]) =>
   );
 
 describe('registry', () => {
-  it('có 60 công cụ, slug không trùng và khớp tên thư mục', () => {
+  it('có 62 công cụ, slug không trùng và khớp tên thư mục', () => {
     const modules = import.meta.glob<{ slug: string }>('../tools/*/meta.ts', {
       eager: true,
       import: 'default',
@@ -18,16 +18,16 @@ describe('registry', () => {
     for (const [path, meta] of Object.entries(modules)) {
       expect(path.split('/').at(-2)).toBe(meta.slug);
     }
-    expect(TOOLS).toHaveLength(60);
-    expect(new Set(TOOLS.map((t) => t.slug)).size).toBe(60);
+    expect(TOOLS).toHaveLength(62);
+    expect(new Set(TOOLS.map((t) => t.slug)).size).toBe(62);
   });
 
   it('khớp số lượng theo nhóm, giai đoạn và mức truy cập trong PRD', () => {
     expect(GROUPS.map((g) => TOOLS.filter((t) => t.group === g.id).length)).toEqual([
-      15, 4, 9, 5, 9, 9, 4, 5,
+      15, 4, 9, 7, 9, 9, 4, 5,
     ]);
-    expect(countBy(TOOLS.map((t) => t.phase))).toEqual({ 1: 15, 2: 22, 3: 20, 4: 3 });
-    expect(countBy(TOOLS.map((t) => t.access))).toEqual({ guest: 10, free: 15, pro: 35 });
+    expect(countBy(TOOLS.map((t) => t.phase))).toEqual({ 1: 15, 2: 22, 3: 20, 4: 5 });
+    expect(countBy(TOOLS.map((t) => t.access))).toEqual({ guest: 12, free: 15, pro: 35 });
   });
 
   it('mỗi công cụ đủ lớp, môn, từ khóa; mỗi lớp có công cụ', () => {

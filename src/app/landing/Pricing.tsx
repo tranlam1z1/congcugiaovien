@@ -53,7 +53,7 @@ const plans = (cycle: Cycle): Plan[] => [
     unit: PRO_PRICE[cycle].unit,
     note: PRO_PRICE[cycle].note,
     features: [
-      'Đủ 60 công cụ',
+      'Đủ 62 công cụ',
       'Không giới hạn lượt In và Tải PDF',
       'Không có dòng chân trang khi in',
       'In sẵn tên từng học sinh',

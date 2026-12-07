@@ -21,7 +21,7 @@ Trang thử khung in (chỉ có khi `npm run dev`): http://localhost:5173/_khung
 
 ## Thêm một công cụ
 
-Mỗi công cụ là một thư mục `src/tools/<slug>/`. Cả 60 công cụ đã có `meta.ts`; thêm `index.tsx`
+Mỗi công cụ là một thư mục `src/tools/<slug>/`. Cả 62 công cụ đã có `meta.ts`; thêm `index.tsx`
 là công cụ chạy được và nhãn "Sắp có" tự mất. Không phải sửa trang chủ, menu hay router.
 
 ```
@@ -56,7 +56,7 @@ Phần dùng chung:
   lớp dùng chung (IndexedDB); `ImageField` cho logo; `usePresenting()` cho phím khi trình chiếu.
 
 Công cụ tập viết dùng chung [src/core/handwriting/](src/core/handwriting/): dựng chữ nối nét từ font
-(`cursive.ts`, `useHandwriting()`), ngắt dòng và giới hạn trang (`lines.ts`), màu và cỡ nét
+(`cursive.ts`, `useHandwriting(enabled, fontId)`, danh sách font ở `handwritingFonts.ts`), ngắt dòng và giới hạn trang (`lines.ts`), màu và cỡ nét
 (`style.ts`). Chữ in tiếng Anh trên giấy 4 dòng tự vẽ ở
 [printFont.ts](src/tools/tap-viet-tieng-anh/printFont.ts).
 
@@ -95,6 +95,33 @@ Font chọn được khai báo ở [fonts.ts](src/core/print/fonts.ts): thêm fi
 chữ số, xem trước và PDF tự dùng được. Ký tự font không có (ví dụ một số ký hiệu hình) sẽ mất
 trong PDF: vẽ bằng viền hoặc SVG.
 
+## Font XTT KCM và ô li
+
+Chín font tập viết của tác giả Xa Trục Thảo (Thủy Nguyễn) nằm ở thư mục `font/` (chép đè đúng tên
+file `XTTKCM-TDC.ttf` … `XTTKCM-TVTDKH.ttf` nếu có bản mới). Vite gắn mã băm vào tên file khi build và
+bản offline tải sẵn. Font khai báo ở [fonts.ts](src/core/print/fonts.ts) (`size-adjust` 220%);
+nhóm, kiểu và công thức ô li ở [xtt.ts](src/core/handwriting/xtt.ts).
+
+- TD = nét chấm (dòng tô), TVND = nét đều (mẫu cơ bản), TVTD = nét thanh đậm (mẫu nâng cao); C, G, KH là
+  ba kiểu dáng, hiện là “Kiểu C / G / KH”.
+- 1 ô li = 200 đơn vị font (unitsPerEm 2048, ascent/descent 1400/−600). Gọi `u` là cạnh ô li: cỡ chữ
+  `10,24u`, cao dòng `12u`, đệm trên `4u`, kẻ mảnh mỗi `u`, kẻ đậm và kẻ dọc mỗi `4u`. Chân chữ nằm
+  ở `8u` trong dòng nên luôn trên dòng kẻ đậm. Cao dòng phải là bội của `4u`; đừng đổi các hệ số này.
+- In: `u` = 2 mm (vở chuẩn) hoặc 2,5 mm. Bề rộng ký tự lấy sẵn từ font ở
+  [xttWidths.ts](src/core/handwriting/xttWidths.ts) để ngắt dòng, chia trang trước khi vẽ.
+- [DongOLi.tsx](src/core/handwriting/DongOLi.tsx) kẻ bằng gradient, chỉ dùng trên màn hình;
+  [KhungOLi.tsx](src/core/handwriting/KhungOLi.tsx) kẻ bằng SVG cho trang A4 và PDF. Dòng chữ XTT bật nét
+  nối `calt` (`font-variant-ligatures: contextual`), PDF cũng bật theo.
+- `tap-viet-chu` dựng chữ mẫu XTT thành đường nét (chữ thường 400 đơn vị = 2 ô li); dòng tô nét chấm
+  dùng font TD cùng kiểu. Giấy ô li 4/5: chân chữ và đầu dòng nằm trên đường kẻ đậm.
+- Công cụ: `luyen-viet-chu-dep` (phiếu mẫu + tô + trống) và `thu-font-tap-viet` (so sánh 9 font).
+
+TODO(license): font ghi “Copyright 2026 Xa Trục Thảo (Thủy Nguyễn)”, cấm thương mại. Chưa được đưa
+lên bản production hay vào gói trả phí khi chưa có giấy phép của tác giả.
+
+TODO(pdf-server): bản trả phí có thể dựng PDF trên server bằng Playwright
+`page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })`. Chưa cài.
+
 ## Dùng offline
 
 `npm run build` sinh `dist/sw.js` ([sw.mjs](scripts/sw.mjs)) tải sẵn toàn bộ bản build sau lần mở
@@ -102,7 +129,7 @@ trong PDF: vẽ bằng viền hoặc SVG.
 
 ## Chưa làm
 
-Đã có đủ 60 công cụ của cả 4 giai đoạn (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
-thanh toán và quản trị (PRD mục 6–7), font tập viết HP001 (`tap-viet-chu` đang dùng
-Playwrite VN, đổi ở [cursive.ts](src/core/handwriting/cursive.ts)). Email liên hệ để trống trong
+Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
+thanh toán và quản trị (PRD mục 6–7), font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
+Playwrite VN). Email liên hệ để trống trong
 [src/core/site.ts](src/core/site.ts) nên form Góp ý chưa bật.

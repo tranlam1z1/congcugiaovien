@@ -1,25 +1,33 @@
-import regular from '@expo-google-fonts/playwrite-vn/400Regular/PlaywriteVN_400Regular.ttf?url';
 import { useEffect, useState } from 'react';
 import { createHandwriting, type Handwriting } from './cursive';
+import { anyHandwritingFont } from './handwritingFonts';
 
-let loading: Promise<Handwriting> | null = null;
+const loading = new Map<string, Promise<Handwriting>>();
 
-function load() {
-  loading ??= fetch(regular)
-    .then(async (response) => {
-      if (!response.ok) throw new Error(`Không tải được font (${response.status})`);
-      return createHandwriting(new Uint8Array(await response.arrayBuffer()));
-    })
-    .catch((error: unknown) => {
-      // Lần mở sau được thử lại.
-      loading = null;
-      throw error;
-    });
-  return loading;
+function load(fontId: string) {
+  const { url, xHeight } = anyHandwritingFont(fontId);
+  let font = loading.get(url);
+  if (!font) {
+    font = fetch(url)
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Không tải được font (${response.status})`);
+        return createHandwriting(new Uint8Array(await response.arrayBuffer()), xHeight);
+      })
+      .catch((error: unknown) => {
+        // Lần mở sau được thử lại.
+        loading.delete(url);
+        throw error;
+      });
+    loading.set(url, font);
+  }
+  return font;
 }
 
-/** Font chữ viết tay; `failed` khi không tải được, `retry` để thử lại. */
-export function useHandwriting(enabled = true) {
+/**
+ * Font chữ viết tay (mặc định Playwrite VN, xem `handwritingFonts.ts`);
+ * `failed` khi không tải được, `retry` để thử lại.
+ */
+export function useHandwriting(enabled = true, fontId = 'playwrite') {
   const [state, setState] = useState<{ font: Handwriting | null; failed: boolean }>({
     font: null,
     failed: false,
@@ -27,10 +35,13 @@ export function useHandwriting(enabled = true) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setState({ font: null, failed: false });
+      return;
+    }
     let current = true;
     setState({ font: null, failed: false });
-    load()
+    load(fontId)
       .then((font) => current && setState({ font, failed: false }))
       .catch((error: unknown) => {
         console.error(error);
@@ -39,7 +50,7 @@ export function useHandwriting(enabled = true) {
     return () => {
       current = false;
     };
-  }, [attempt, enabled]);
+  }, [attempt, enabled, fontId]);
 
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }

@@ -103,19 +103,27 @@ function createBaselineMeter() {
   };
 }
 
+/**
+ * Chữ đặt `font-variant-ligatures: contextual` (dòng chữ XTT nối nét) thì bật `calt`
+ * giống trình duyệt; chữ khác tắt như FONT_FEATURES.
+ */
+const contextual = (style: CSSStyleDeclaration) =>
+  /(^|\s)contextual/.test(style.fontVariantLigatures);
+
 function createFontLoader(doc: PDFDocument) {
   const cache = new Map<string, Promise<PDFFont>>();
-  return (face: PdfFontFace) => {
-    let font = cache.get(face.url);
+  return (face: PdfFontFace, calt = false) => {
+    const key = `${face.url}|${calt}`;
+    let font = cache.get(key);
     if (!font) {
       font = fetch(face.url).then(async (response) => {
         if (!response.ok) throw new Error(`Không tải được font (${response.status})`);
         return doc.embedFont(await response.arrayBuffer(), {
           subset: true,
-          features: FONT_FEATURES,
+          features: { ...FONT_FEATURES, calt },
         });
       });
-      cache.set(face.url, font);
+      cache.set(key, font);
     }
     return font;
   };
@@ -249,7 +257,7 @@ export async function buildPdf(root: ParentNode, options: { title?: string } = {
     const paint = parsePaint(style.color);
     if (!paint || !node.data.trim()) return;
     const face = findPdfFont(style.fontFamily, Number(style.fontWeight), style.fontStyle !== 'normal');
-    const font = await loadFont(face);
+    const font = await loadFont(face, contextual(style));
     const size = parseFloat(style.fontSize) * PT_PER_PX * (face.scale ?? 1);
     const baseline = baselineOf(style);
     const transform = (text: string) => {

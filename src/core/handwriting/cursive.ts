@@ -30,6 +30,8 @@ export type Shape = {
 };
 
 export type Handwriting = {
+  /** Chiều cao chữ thường của font (đơn vị font): một đơn vị cỡ chữ. */
+  xHeight: number;
   shape: (text: string) => Shape;
   /** Các ký tự font không viết được. */
   missing: (text: string) => string[];
@@ -53,7 +55,8 @@ function toCommand({ command, args: a }: RawCommand, dx: number, dy: number): Co
   }
 }
 
-export function createHandwriting(data: Uint8Array): Handwriting {
+/** `xHeight` mặc định là của Playwrite VN; font XTT KCM là 400 (2 ô li × 200). */
+export function createHandwriting(data: Uint8Array, xHeight = X_HEIGHT): Handwriting {
   const font = fontkit.create(data);
   const cache = new Map<string, Shape>();
 
@@ -82,10 +85,11 @@ export function createHandwriting(data: Uint8Array): Handwriting {
       pen += position.xAdvance;
     });
     if (commands.length === 0) return { commands, minX: 0, maxX: 0, rise: 0, drop: 0 };
-    return { commands, minX, maxX, rise: maxY / X_HEIGHT, drop: -minY / X_HEIGHT };
+    return { commands, minX, maxX, rise: maxY / xHeight, drop: -minY / xHeight };
   };
 
   return {
+    xHeight,
     shape(text) {
       let shape = cache.get(text);
       if (!shape) {
