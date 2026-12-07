@@ -31,6 +31,8 @@ export type ToolLayoutProps = {
   actions?: ReactNode;
   /** Phần sửa nội dung nằm trên bản xem trước. */
   editor?: ReactNode;
+  /** Việc cần xong trước khi in hay xuất PDF, vd chờ font tải xong. */
+  beforePrint?: () => Promise<void>;
 };
 
 /** Khung chung mọi công cụ: tùy chọn, xem trước A4, thanh hành động. */
@@ -47,6 +49,7 @@ export function ToolLayout({
   answerKey,
   actions,
   editor,
+  beforePrint,
 }: ToolLayoutProps) {
   const canPrint = tool.mode === 'print' || tool.mode === 'both';
   const canPresent = (tool.mode === 'present' || tool.mode === 'both') && stage !== undefined;
@@ -82,6 +85,7 @@ export function ToolLayout({
     setExporting(true);
     setError(null);
     try {
+      await beforePrint?.();
       const { exportPdf } = await import('@/core/export/exportPdf');
       await exportPdf(sheetRef.current!, tool.slug, tool.name);
     } catch (cause) {
@@ -92,6 +96,17 @@ export function ToolLayout({
     } finally {
       setExporting(false);
     }
+  };
+
+  const printNow = async () => {
+    // Font chưa tải xong thì bản in thiếu chữ hoặc sai font.
+    try {
+      await beforePrint?.();
+      await document.fonts.ready;
+    } catch (cause) {
+      console.error(cause);
+    }
+    window.print();
   };
 
   const regenerate = seed && (
@@ -131,7 +146,7 @@ export function ToolLayout({
             type="button"
             className="btn btn-primary"
             disabled={pageCount === 0}
-            onClick={() => window.print()}
+            onClick={printNow}
           >
             <Printer aria-hidden className="size-5" />
             In ngay

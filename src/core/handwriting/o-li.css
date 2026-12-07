@@ -1,0 +1,32 @@
+/*
+ * Dòng ô li cho font XTT KCM (công thức ở `xtt.ts`). Mọi kích thước tính từ `--u` = cạnh một ô li.
+ * Nền kẻ bằng gradient chỉ dùng trên màn hình: PDF không vẽ gradient, phiếu in dùng `KhungOLi` (SVG).
+ */
+.o-li {
+  display: block;
+  --u: 8px;
+  --scale: 2.2;
+  --line-thin: #d8cdea;
+  --line-thick: #a996cf;
+  /* Font đã phóng bằng size-adjust nên chia lại để ra đúng 10,24u. */
+  font-size: calc(var(--u) * 10.24 / var(--scale));
+  line-height: calc(var(--u) * 12);
+  padding-top: calc(var(--u) * 4);
+  padding-left: calc(var(--u) * 4);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-kerning: normal;
+  font-variant-ligatures: contextual;
+  font-synthesis: none;
+  background-color: #fff;
+  background-image:
+    repeating-linear-gradient(180deg, var(--line-thick) 0 1px, transparent 1px calc(var(--u) * 4)),
+    repeating-linear-gradient(180deg, var(--line-thin) 0 1px, transparent 1px var(--u)),
+    repeating-linear-gradient(90deg, var(--line-thin) 0 1px, transparent 1px calc(var(--u) * 4));
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.o-li--khong-ke {
+  background-image: none;
+}

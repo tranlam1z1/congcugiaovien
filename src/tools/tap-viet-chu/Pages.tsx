@@ -10,28 +10,47 @@ import { blockOf, type Settings } from './options';
 const GRID_COLOR = '#93b4d8';
 const GUIDE_COLOR = '#4a74a8';
 
-/** Đường nét của mỗi dòng chữ, dựng một lần rồi dùng lại cho mọi chỗ lặp. */
-export type Glyphs = (text: string) => { solid: string; dots: string };
+type Paths = {
+  solid: string;
+  dots: string;
+  /** `dots` là đường viền của font nét chấm (tô đặc), không phải chấm tự dựng (vẽ bằng nét). */
+  filledDots: boolean;
+};
 
-export function useGlyphs(font: Handwriting, settings: Settings): Glyphs {
-  const scale = scaleOf(settings);
+/** Đường nét của mỗi dòng chữ, dựng một lần rồi dùng lại cho mọi chỗ lặp. */
+export type Glyphs = (text: string) => Paths;
+
+/** `dottedFont`: font nét chấm cùng kiểu (font XTT), có thì dòng tô nét chấm dùng font này. */
+export function useGlyphs(
+  font: Handwriting,
+  settings: Settings,
+  dottedFont: Handwriting | null = null,
+): Glyphs {
+  const scale = scaleOf(settings, font.xHeight);
   const { spacing } = pens(settings.size * settings.cell);
   const dotted = settings.style === 'cham';
+  const dottedScale = dottedFont ? scaleOf(settings, dottedFont.xHeight) : 0;
   return useMemo(() => {
-    const cache = new Map<string, { solid: string; dots: string }>();
+    const cache = new Map<string, Paths>();
     return (text) => {
       let paths = cache.get(text);
       if (!paths) {
         const shape = font.shape(text);
+        const filledDots = dotted && dottedFont !== null;
         paths = {
           solid: outlinePath(shape, scale),
-          dots: dotted ? dotsPath(shape, scale, spacing) : '',
+          dots: !dotted
+            ? ''
+            : dottedFont
+              ? outlinePath(dottedFont.shape(text), dottedScale)
+              : dotsPath(shape, scale, spacing),
+          filledDots,
         };
         cache.set(text, paths);
       }
       return paths;
     };
-  }, [font, scale, spacing, dotted]);
+  }, [font, dottedFont, scale, dottedScale, spacing, dotted]);
 }
 
 function Sample({
@@ -54,6 +73,17 @@ function Sample({
   const { outline, dot } = pens(settings.size * settings.cell);
 
   if (model) return <path data-sample="model" transform={place} d={glyphs.solid} fill={color} />;
+  if (style === 'cham' && glyphs.filledDots) {
+    return (
+      <path
+        data-sample="cham"
+        transform={place}
+        d={glyphs.dots}
+        fill={color}
+        fillOpacity={opacity}
+      />
+    );
+  }
   if (style === 'cham') {
     return (
       <path

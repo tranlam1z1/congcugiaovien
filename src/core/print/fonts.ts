@@ -37,6 +37,8 @@ export type PrintFont = {
   leading?: number;
   /** Phóng font có chữ nhỏ so với cỡ chữ khai báo, để ngang với các font khác. */
   scale?: number;
+  /** Chữ nối nét bằng `calt` (font XTT): trang A4 bật `font-variant-ligatures: contextual`. */
+  joined?: boolean;
   /** Rỗng: font đã nạp sẵn cho giao diện. */
   files: { weight: number; url: string }[];
 };
@@ -46,7 +48,8 @@ const faces = (regular: string, bold?: string) => [
   ...(bold ? [{ weight: 700, url: bold }] : []),
 ];
 
-const XTT_SCALE = 2.2;
+/** Font XTT khai báo chữ nhỏ trong em: phóng 2,2 lần bằng size-adjust (cả xem trước lẫn PDF). */
+export const XTT_SCALE = 2.2;
 
 export const PRINT_FONTS = [
   { id: 'be-vietnam-pro', label: 'Be Vietnam Pro', family: 'Be Vietnam Pro', digitWidth: 0.68, files: [] },
@@ -58,15 +61,15 @@ export const PRINT_FONTS = [
   { id: 'patrick-hand', label: 'Patrick Hand', family: 'Patrick Hand', digitWidth: 0.5, files: faces(patrickHand) },
   { id: 'pangolin', label: 'Pangolin', family: 'Pangolin', digitWidth: 0.69, files: faces(pangolin) },
   { id: 'playwrite-vn', label: 'Playwrite VN (viết tay)', family: 'Playwrite VN', digitWidth: 1.02, leading: 1.35, files: faces(playwrite) },
-  { id: 'xtt-tvndc', label: 'XTT Tập viết nét đều, co', family: 'XTTKCM-TVNDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndc) },
-  { id: 'xtt-tvndg', label: 'XTT Tập viết nét đều, giãn', family: 'XTTKCM-TVNDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndg) },
-  { id: 'xtt-tvndkh', label: 'XTT Tập viết nét đều, kết hợp', family: 'XTTKCM-TVNDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvndkh) },
-  { id: 'xtt-tvtdc', label: 'XTT Tập viết thanh đậm, co', family: 'XTTKCM-TVTDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdc) },
-  { id: 'xtt-tvtdg', label: 'XTT Tập viết thanh đậm, giãn', family: 'XTTKCM-TVTDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdg) },
-  { id: 'xtt-tvtdkh', label: 'XTT Tập viết thanh đậm, kết hợp', family: 'XTTKCM-TVTDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tvtdkh) },
-  { id: 'xtt-tdc', label: 'XTT Tập đồ, co', family: 'XTTKCM-TDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdc) },
-  { id: 'xtt-tdg', label: 'XTT Tập đồ, giãn', family: 'XTTKCM-TDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdg) },
-  { id: 'xtt-tdkh', label: 'XTT Tập đồ, kết hợp', family: 'XTTKCM-TDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, files: faces(tdkh) },
+  { id: 'xtt-tvndc', label: 'XTT nét đều – Kiểu C', family: 'XTTKCM-TVNDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvndc) },
+  { id: 'xtt-tvndg', label: 'XTT nét đều – Kiểu G', family: 'XTTKCM-TVNDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvndg) },
+  { id: 'xtt-tvndkh', label: 'XTT nét đều – Kiểu KH', family: 'XTTKCM-TVNDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvndkh) },
+  { id: 'xtt-tvtdc', label: 'XTT nét thanh đậm – Kiểu C', family: 'XTTKCM-TVTDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvtdc) },
+  { id: 'xtt-tvtdg', label: 'XTT nét thanh đậm – Kiểu G', family: 'XTTKCM-TVTDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvtdg) },
+  { id: 'xtt-tvtdkh', label: 'XTT nét thanh đậm – Kiểu KH', family: 'XTTKCM-TVTDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tvtdkh) },
+  { id: 'xtt-tdc', label: 'XTT nét chấm (tô) – Kiểu C', family: 'XTTKCM-TDC', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tdc) },
+  { id: 'xtt-tdg', label: 'XTT nét chấm (tô) – Kiểu G', family: 'XTTKCM-TDG', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tdg) },
+  { id: 'xtt-tdkh', label: 'XTT nét chấm (tô) – Kiểu KH', family: 'XTTKCM-TDKH', digitWidth: 0.64, leading: 1.35, scale: XTT_SCALE, joined: true, files: faces(tdkh) },
 ] as const satisfies readonly PrintFont[];
 
 export type PrintFontId = (typeof PRINT_FONTS)[number]['id'];

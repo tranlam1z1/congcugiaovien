@@ -1,7 +1,6 @@
 /** Hai kiểu chữ dùng chung một cách đo và vẽ. */
 import {
   dotsPath,
-  X_HEIGHT,
   type Handwriting,
   type Shape,
 } from '@/core/handwriting/cursive';
@@ -38,7 +37,7 @@ export const printWriter: Writer = {
 /** Chữ nối nét có nét khuyết dài hơn nên dòng kẻ trên và dưới đặt xa hơn. */
 export const cursiveWriter = (font: Handwriting): Writer => ({
   kind: 'fill',
-  unit: X_HEIGHT,
+  unit: font.xHeight,
   top: 2.55,
   bottom: 1.55,
   shape: font.shape,

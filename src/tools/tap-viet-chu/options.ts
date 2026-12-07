@@ -1,12 +1,14 @@
 /** Tùy chọn, mẫu có sẵn và cách ép tùy chọn đã lưu về giá trị hợp lệ. */
+import { findHandwritingFont, HANDWRITING_FONTS } from '@/core/handwriting/handwritingFonts';
 import { COLORS, type Color } from '@/core/handwriting/style';
 
 export const SIZES = [1, 1.5, 2, 3] as const;
-export const CELLS = [4, 5, 6, 8] as const;
+/** Cạnh một ô (mm). 2 mm là ô li của vở chuẩn. */
+export const CELLS = [2, 2.5, 4, 5, 6, 8] as const;
 
 export const PAPERS = [
   { value: 'o-ly', label: 'Ô ly' },
-  { value: 'o-li-4', label: 'Ô li 4 (khối 4 × 4)' },
+  { value: 'o-li-4', label: 'Ô li 4 (vở chuẩn, khối 4 × 4)' },
   { value: 'o-li-5', label: 'Ô li 5 (khối 5 × 5)' },
   { value: 'dong-ke', label: 'Dòng kẻ ngang' },
   { value: 'trang', label: 'Giấy trắng' },
@@ -48,12 +50,14 @@ export const DEFAULT_TITLE = 'Luyện viết chữ';
 export const MAX_ROWS_PER_SAMPLE = 10;
 
 export const DEFAULTS = {
+  /** Font chữ mẫu (`handwritingFonts.ts`). Không đặt tên `font`: tên đó là font in chung. */
+  handwriting: HANDWRITING_FONTS[0]!.value,
   text: ['a', 'ă', 'â', 'bé', 'Bà bế bé.'].join('\n'),
   /** Chiều cao chữ thường, tính bằng số ô. */
   size: 2 as number,
   /** Cạnh một ô (mm). */
-  cell: 5 as number,
-  paper: 'o-ly' as Paper,
+  cell: 2 as number,
+  paper: 'o-li-4' as Paper,
   /** Đường chân chữ và đường cao chữ. */
   guides: true,
   style: 'mo' as TraceStyle,
@@ -82,6 +86,7 @@ const oneOf = <T>(value: unknown, allowed: readonly T[], fallback: T): T =>
 
 export function resolve(options: Options) {
   return {
+    handwriting: findHandwritingFont(String(options.handwriting)),
     size: oneOf<number>(options.size, SIZES, DEFAULTS.size),
     cell: oneOf<number>(options.cell, CELLS, DEFAULTS.cell),
     paper: oneOf(

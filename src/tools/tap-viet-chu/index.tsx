@@ -17,7 +17,17 @@ import { useGlyphs, WritingPage } from './Pages';
 export default function TapVietChu({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
   const settings = resolve(options);
-  const { font, failed, retry } = useHandwriting();
+  const model = useHandwriting(true, settings.handwriting.value);
+  // Font XTT có sẵn bản nét chấm cùng kiểu cho dòng tô.
+  const dottedId = settings.style === 'cham' ? settings.handwriting.dotted : undefined;
+  const dotted = useHandwriting(dottedId !== undefined, dottedId);
+  const waitingDotted = dottedId !== undefined && !dotted.font;
+  const font = waitingDotted ? null : model.font;
+  const failed = model.failed || dotted.failed;
+  const retry = () => {
+    model.retry();
+    dotted.retry();
+  };
 
   // Gõ vào ô nhập phải mượt: bản xem trước theo sau một nhịp.
   const shown = useDeferredValue(options);
@@ -29,7 +39,10 @@ export default function TapVietChu({ tool }: { tool: ToolMeta }) {
   const summary = useMemo(() => {
     if (!font) return null;
     const settings = resolve(shown);
-    return layoutPages(buildRows(parseLines(shown.text), settings, font.shape), settings);
+    return layoutPages(
+      buildRows(parseLines(shown.text), settings, font.shape, font.xHeight),
+      settings,
+    );
   }, [font, shown]);
 
   const students = parseStudentList(shown.students);
@@ -96,6 +109,7 @@ export default function TapVietChu({ tool }: { tool: ToolMeta }) {
       {font && summary && (
         <Sheets
           font={font}
+          dottedFont={dotted.font}
           options={shown}
           pages={summary.pages}
           students={students.slice(0, limit)}
@@ -107,17 +121,19 @@ export default function TapVietChu({ tool }: { tool: ToolMeta }) {
 
 function Sheets({
   font,
+  dottedFont,
   options,
   pages,
   students,
 }: {
   font: Handwriting;
+  dottedFont: Handwriting | null;
   options: Options;
   pages: ReturnType<typeof layoutPages>['pages'];
   students: string[];
 }) {
   const settings = resolve(options);
-  const glyphs = useGlyphs(font, settings);
+  const glyphs = useGlyphs(font, settings, settings.handwriting.dotted ? dottedFont : null);
   const names: (string | undefined)[] = students.length ? students : [undefined];
   return names.flatMap((studentName, sheet) =>
     pages.map((rows, page) => (

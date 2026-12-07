@@ -17,7 +17,7 @@ export function PrintSheet({
   font?: PrintFontId;
   children: ReactNode;
 }) {
-  const { family, leading = 1 } = getPrintFont(font);
+  const { family, leading = 1, joined = false } = getPrintFont(font);
   const style = { '--print-font': `'${family}'`, '--print-leading': leading } as CSSProperties;
   const { width, height } = orientPage(paper, orientation);
   return (
@@ -25,7 +25,7 @@ export function PrintSheet({
       {/* Ghi thẳng CSS để HTML dựng sẵn không mã hoá dấu nháy. */}
       <style dangerouslySetInnerHTML={{ __html: PRINT_FONT_FACE_CSS }} />
       <style>{`@page { size: ${width}mm ${height}mm; margin: 0; }`}</style>
-      <div className="print-sheet" style={style}>
+      <div className="print-sheet" data-joined={joined || undefined} style={style}>
         {children}
       </div>
     </PageContext.Provider>

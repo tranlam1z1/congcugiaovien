@@ -25,6 +25,14 @@
   box-shadow: 0 1px 8px rgb(0 0 0 / 0.18);
 }
 
+/*
+ * Font nối nét (XTT) cần `calt` để các chữ liền nhau. PDF đọc thuộc tính này và bật `calt`
+ * theo (exportPdf.ts), nên hai bản vẫn khớp. Bề rộng chữ không đổi khi bật.
+ */
+.print-sheet[data-joined] .a4-page:not([data-plain]) {
+  font-variant-ligatures: contextual;
+}
+
 .a4-page[data-large] {
   font-size: 17pt;
 }
