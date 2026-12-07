@@ -13,6 +13,21 @@ const meta: ToolMeta = {
   keywords: ['thẻ chữ cái', 'thẻ âm vần', 'bộ chữ'],
   phase: 2,
   access: 'pro',
+  guide: [
+    'Chọn loại thẻ: chữ cái, âm ghép, vần, dấu thanh hoặc từ tự nhập.',
+    'Chọn cỡ thẻ, màu và số thẻ mỗi chữ.',
+    'In rồi cắt theo nét đứt.',
+  ],
+  faq: [
+    {
+      question: 'Màu chữ có ý nghĩa gì?',
+      answer: 'Nguyên âm màu đỏ, phụ âm màu xanh.',
+    },
+    {
+      question: 'Có font tập viết tiểu học không?',
+      answer: 'Chọn font Playwrite VN nếu cần chữ viết tay.',
+    },
+  ],
 };
 
 export default meta;

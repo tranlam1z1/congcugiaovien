@@ -13,6 +13,22 @@ const meta: ToolMeta = {
   keywords: ['xếp chỗ', 'sơ đồ lớp', 'bàn học'],
   phase: 2,
   access: 'free',
+  guide: [
+    'Nhập danh sách ở mục “Danh sách lớp”.',
+    'Chọn số dãy, số bàn, số chỗ và cách xếp.',
+    'Kéo thả hoặc bấm hai chỗ để đổi.',
+    'Chọn góc nhìn rồi in A4 ngang.',
+  ],
+  faq: [
+    {
+      question: 'Đổi chỗ xong rồi sửa danh sách thì sao?',
+      answer: 'Danh sách hoặc bố cục đổi thì các lần đổi chỗ được bỏ để tránh nhầm.',
+    },
+    {
+      question: 'Dữ liệu tôi nhập có gửi lên mạng không?',
+      answer: 'Không. Mọi thứ được xử lý và lưu ngay trên máy của bạn.',
+    },
+  ],
 };
 
 export default meta;

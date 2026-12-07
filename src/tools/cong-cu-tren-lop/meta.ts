@@ -11,29 +11,31 @@ const meta: ToolMeta = {
   subjects: ['chung'],
   mode: 'present',
   keywords: ['vòng quay', 'gọi tên', 'đồng hồ đếm ngược', 'tiếng ồn', 'bốc thăm', 'ngẫu nhiên'],
+  isNew: true,
   phase: 1,
   access: 'guest',
-  isNew: true,
   guide: [
-    'Gọi tên: dán danh sách lớp (dùng chung với công cụ Chia nhóm), bấm “Quay gọi tên”. Mỗi em được gọi một lần cho tới khi bấm “Gọi lại từ đầu”.',
-    'Đếm ngược: chọn số phút, bấm “Bắt đầu”. Hết giờ có chuông, tắt được ở mục “Đếm ngược”.',
-    'Tiếng ồn: bấm “Bắt đầu đo” và cho phép micro. Đèn xanh, vàng, đỏ theo độ ồn của lớp.',
-    'Bốc thăm: nhập mỗi dòng một thăm hoặc điền nhanh dãy số, bấm “Bốc một thăm”.',
-    'Bấm “Toàn màn hình” để chiếu lên tivi; phím Space hoặc bút trình chiếu để gọi tên, bốc thăm, bắt đầu và tạm dừng đồng hồ.',
+    'Chọn một công cụ: Vòng quay gọi tên, Đếm ngược, Đo tiếng ồn hoặc Bốc thăm.',
+    'Chỉnh ở cột “Tùy chọn”. Vòng quay dùng danh sách lớp, nhập một lần là dùng lại được.',
+    'Bấm “Toàn màn hình” để chiếu lên máy chiếu hoặc tivi.',
+    'Khi toàn màn hình, bấm phím Space, mũi tên phải hoặc bút trình chiếu để quay, bắt đầu, tạm dừng hay bốc thăm.',
+    'Đồng hồ đếm ngược vẫn chạy khi bạn chuyển sang công cụ khác trong trang này.',
   ],
   faq: [
     {
+      question: 'Vòng quay có gọi một em hai lần không?',
+      answer:
+        'Không, cho tới khi bạn bấm “Gọi lại từ đầu”. Mỗi em còn lại có cơ hội như nhau. Danh sách em đã gọi được nhớ trên máy, tải lại trang vẫn còn.',
+    },
+    {
       question: 'Đo tiếng ồn có ghi âm lớp học không?',
       answer:
-        'Không. Công cụ chỉ đo độ to ngay trên máy, không lưu và không gửi âm thanh đi đâu. Bấm “Dừng đo” là micro tắt.',
+        'Không. Công cụ chỉ đọc độ to của âm thanh ngay trên máy để bật đèn xanh, vàng, đỏ; không ghi, không lưu và không gửi đi. Rời mục này là micro tắt.',
     },
     {
-      question: 'Tải lại trang có mất danh sách đã gọi không?',
-      answer: 'Không. Danh sách đã gọi và đã bốc được nhớ trên máy này cho tới khi bấm “Gọi lại từ đầu”.',
-    },
-    {
-      question: 'Đồng hồ có chạy đúng khi chuyển sang cửa sổ khác?',
-      answer: 'Có. Đồng hồ tính theo giờ của máy nên vẫn đúng khi bạn mở trình chiếu bài giảng ở cửa sổ khác.',
+      question: 'Chuông hết giờ không kêu thì làm sao?',
+      answer:
+        'Kiểm tra ô “Chuông khi hết giờ” đang bật, âm lượng máy và loa của tivi. Giữ trang đang mở trong lúc đếm.',
     },
   ],
 };

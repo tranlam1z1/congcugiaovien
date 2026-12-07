@@ -1,109 +1,117 @@
-/**
- * Cỡ ô và chia trang. Lưới luôn nằm trọn ở trang đầu; danh sách từ và gợi ý xếp tiếp
- * bên dưới, hết chỗ thì sang trang sau, không cắt đôi dòng nào.
- */
+/** Cỡ ô và chia trang (mm) để lưới và gợi ý không bị cắt. */
 import type { PrintFont } from '@/core/print/fonts';
 import { A4, DEFAULT_MARGIN_MM, MM_PER_PX, packByHeight, paginate } from '@/core/print/paper';
+import type { Clue, Crossword, WordSearch } from './generator';
 
 export const CONTENT_WIDTH = A4.portrait.width - 2 * DEFAULT_MARGIN_MM;
 const CONTENT_HEIGHT = A4.portrait.height - 2 * DEFAULT_MARGIN_MM;
 
 /** [chữ thường, chữ to] */
 const FONT_PT = [13, 17];
-const LINE_MM = [7, 9];
-/** Đầu phiếu (trường, họ tên, tiêu đề hai dòng) và câu lệnh tối đa hai dòng. */
-const HEADER_MM = [62, 80];
-const HEADER_MM_PER_LEADING = 45;
-export const GAP_MM = 4;
-const MAX_CELL_MM = 13;
-const CROSSWORD_MAX_CELL_MM = 11;
-/** Phần trang đầu tối đa dành cho lưới ô chữ, còn lại cho gợi ý. */
-const CROSSWORD_GRID_SHARE = 0.55;
-/** Phần trang đầu tối đa danh sách từ được chiếm khi thu nhỏ lưới tìm từ. */
-const WORD_LIST_SHARE = 0.4;
-/** Thêm chỗ cho số thứ tự trong cột danh sách từ. */
-const WORD_EXTRA_CHARS = 3;
-const MAX_LIST_COLUMNS = 4;
+const HEADER_MM = [54, 68];
+const HEADER_MM_PER_LEADING = 40;
+const INSTRUCTION_MM = [10, 13];
+/** Đầu trang tiếp theo. */
+const CONTINUED_MM = 22;
+export const GAP_MM = 6;
+export const COLUMN_GAP_MM = 8;
+export const CLUE_COLUMN_MM = (CONTENT_WIDTH - COLUMN_GAP_MM) / 2;
+export const CLUE_GAP_MM = 1;
+const CLUE_TITLE_MM = [8, 10];
 
-export type Style = { font: PrintFont; large: boolean };
+export type TextStyle = { font: PrintFont; large: boolean };
 
-const size = ({ large }: Style) => (large ? 1 : 0);
-const leading = ({ font }: Style) => font.leading ?? 1;
-const em = (style: Style) => ((FONT_PT[size(style)]! * 96) / 72) * MM_PER_PX;
-/** Bề rộng ước lượng dư của một ký tự (mm). */
-const charWidth = (style: Style) => style.font.digitWidth * 0.95 * em(style);
+const size = ({ large }: TextStyle) => (large ? 1 : 0);
+const emMm = (style: TextStyle) => ((FONT_PT[size(style)]! * 96) / 72) * MM_PER_PX;
+export const lineMm = (style: TextStyle) => emMm(style) * 1.5 * (style.font.leading ?? 1);
 
-export const lineHeight = (style: Style) => LINE_MM[size(style)]! * leading(style);
+/** Bề rộng ước lượng dư (mm) của một đoạn chữ. */
+export const textWidth = (chars: number, style: TextStyle) =>
+  chars * style.font.digitWidth * 0.95 * emMm(style);
 
-const available = (style: Style) =>
-  CONTENT_HEIGHT - HEADER_MM[size(style)]! - (leading(style) - 1) * HEADER_MM_PER_LEADING;
+const contentHeight = (style: TextStyle) =>
+  CONTENT_HEIGHT -
+  HEADER_MM[size(style)]! -
+  ((style.font.leading ?? 1) - 1) * HEADER_MM_PER_LEADING -
+  INSTRUCTION_MM[size(style)]!;
 
-export type Block =
-  | { kind: 'grid'; height: number }
-  | { kind: 'words'; words: string[]; start: number; height: number }
-  | { kind: 'heading'; text: string; height: number }
-  | { kind: 'clue'; text: string; height: number };
+const MIN_SEARCH_CELL = 6.5;
+const MAX_SEARCH_CELL = 14;
 
-/** Số cột danh sách từ sao cho từ dài nhất nằm trên một dòng. */
-export function listColumns(words: string[], style: Style) {
-  const longest = Math.max(1, ...words.map((w) => w.length)) + WORD_EXTRA_CHARS;
-  const width = longest * charWidth(style);
-  const fit = Math.floor((CONTENT_WIDTH + GAP_MM) / (width + GAP_MM));
-  return Math.max(1, Math.min(MAX_LIST_COLUMNS, fit));
-}
-
-export function wordSearchLayout(gridSize: number, words: string[], style: Style) {
-  const room = available(style);
-  const line = lineHeight(style);
-  const columns = listColumns(words, style);
-  const rows = paginate(words, columns);
-  const listHeight = rows.length ? GAP_MM + rows.length * line : 0;
-  const cell = Math.min(
-    MAX_CELL_MM,
-    CONTENT_WIDTH / gridSize,
-    (room - Math.min(listHeight, room * WORD_LIST_SHARE)) / gridSize,
+export function layoutSearch(puzzle: WordSearch, showList: boolean, style: TextStyle) {
+  const words = showList ? puzzle.words : [];
+  // Chữ hoa rộng gần gấp đôi chữ thường, nhất là ở font viết tay.
+  const longest = Math.max(
+    1,
+    ...words.map((w) => w.word.length + 0.8 * (w.word.match(/\p{Lu}/gu)?.length ?? 0)),
   );
-  const blocks: Block[] = [
-    { kind: 'grid', height: cell * gridSize + GAP_MM },
-    ...rows.map((row, i) => ({
-      kind: 'words' as const,
-      words: row,
-      start: i * columns,
-      height: line,
-    })),
-  ];
-  return { cell, columns, pages: packByHeight(blocks, (b) => b.height, room) };
+  // Thêm chỗ cho ô vuông đánh dấu.
+  const itemWidth = textWidth(longest, style) + 8;
+  const columns = Math.max(
+    1,
+    Math.min(4, Math.floor((CONTENT_WIDTH + COLUMN_GAP_MM) / (itemWidth + COLUMN_GAP_MM))),
+  );
+  const rowHeight = lineMm(style);
+  const listHeight = words.length ? Math.ceil(words.length / columns) * rowHeight + GAP_MM : 0;
+  const height = contentHeight(style);
+  const cell = Math.min(
+    MAX_SEARCH_CELL,
+    CONTENT_WIDTH / puzzle.size,
+    Math.max(MIN_SEARCH_CELL, (height - listHeight) / puzzle.size),
+  );
+  const firstRows = Math.max(0, Math.floor((height - cell * puzzle.size - GAP_MM) / rowHeight));
+  const first = words.slice(0, firstRows * columns);
+  const rest = paginate(
+    words.slice(first.length),
+    Math.floor((CONTENT_HEIGHT - CONTINUED_MM) / rowHeight) * columns,
+  );
+  return { cell, columns, rowHeight, pages: [first, ...rest] };
 }
 
-export type ClueSection = { title: string; clues: string[] };
+const MIN_CROSS_CELL = 7;
+const MAX_CROSS_CELL = 11;
 
-export function crosswordLayout(
-  width: number,
-  height: number,
-  sections: ClueSection[],
-  style: Style,
-) {
-  const room = available(style);
-  const line = lineHeight(style);
-  const perLine = Math.max(1, Math.floor(CONTENT_WIDTH / charWidth(style)));
-  const cell =
-    width && height
-      ? Math.min(
-          CROSSWORD_MAX_CELL_MM,
-          CONTENT_WIDTH / width,
-          (room * CROSSWORD_GRID_SHARE) / height,
-        )
-      : 0;
-  const blocks: Block[] = [
-    { kind: 'grid', height: cell * height + GAP_MM },
-    ...sections.flatMap((section) => [
-      { kind: 'heading' as const, text: section.title, height: line + GAP_MM / 2 },
-      ...section.clues.map((text) => ({
-        kind: 'clue' as const,
-        text,
-        height: Math.ceil(text.length / perLine) * line,
-      })),
-    ]),
-  ];
-  return { cell, pages: packByHeight(blocks, (b) => b.height, room) };
+/** Dấu cách không ngắt để "(6 ô)" luôn nằm cùng dòng. */
+export const clueText = (clue: Clue) => `${clue.clue} (${clue.letters.length} ô)`;
+
+export function clueHeight(clue: Clue, style: TextStyle) {
+  // 12 mm cho số thứ tự; trừ hao chỗ ngắt dòng giữa các tiếng.
+  const perLine = Math.max(8, Math.floor((CLUE_COLUMN_MM - 12) / textWidth(1, style)));
+  return Math.ceil(clueText(clue).length / perLine) * lineMm(style) + CLUE_GAP_MM;
+}
+
+export function layoutCross(puzzle: Crossword, style: TextStyle) {
+  const title = CLUE_TITLE_MM[size(style)]!;
+  const columnHeight = (clues: Clue[]) =>
+    clues.reduce((sum, c) => sum + clueHeight(c, style), title);
+  const height = contentHeight(style);
+  const clues = Math.max(columnHeight(puzzle.across), columnHeight(puzzle.down));
+  const cell = Math.min(
+    MAX_CROSS_CELL,
+    CONTENT_WIDTH / Math.max(1, puzzle.columns),
+    Math.max(MIN_CROSS_CELL, (height - clues - GAP_MM) / Math.max(1, puzzle.rows)),
+  );
+  const firstSpace = height - cell * puzzle.rows - GAP_MM - title;
+  const nextSpace = CONTENT_HEIGHT - CONTINUED_MM - title;
+
+  const split = (list: Clue[]) => {
+    let used = 0;
+    let count = 0;
+    while (count < list.length && used + clueHeight(list[count]!, style) <= firstSpace) {
+      used += clueHeight(list[count++]!, style);
+    }
+    return [
+      list.slice(0, count),
+      ...packByHeight(list.slice(count), (c) => clueHeight(c, style), nextSpace),
+    ];
+  };
+  const across = split(puzzle.across);
+  const down = split(puzzle.down);
+  return {
+    cell,
+    pages: Array.from({ length: Math.max(across.length, down.length) }, (_, i) => ({
+      across: across[i] ?? [],
+      down: down[i] ?? [],
+    })),
+  };
 }

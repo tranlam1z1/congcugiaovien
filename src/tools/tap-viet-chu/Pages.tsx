@@ -1,130 +1,179 @@
+import { useMemo } from 'react';
+import { dotsPath, outlinePath, type Handwriting } from '@/core/handwriting/cursive';
+import { pens } from '@/core/handwriting/style';
 import { A4Page } from '@/core/print/A4Page';
 import { SheetHeader } from '@/core/print/SheetHeader';
-import { toPaths, type Segment, type Stroke } from '../giay-o-ly/pen';
-import type { Shaper } from './glyphs';
-import { baselineY, type Item, type Options, type Row, type Settings } from './layout';
+import { grid, MARGIN_MM, scaleOf, type Row } from './layout';
+import type { Settings } from './options';
 
-const STROKES: Record<Stroke, { width: number; opacity: number }> = {
-  faint: { width: 0.1, opacity: 0.45 },
-  minor: { width: 0.12, opacity: 0.5 },
-  major: { width: 0.25, opacity: 0.9 },
-  margin: { width: 0.4, opacity: 1 },
-  dot: { width: 0.6, opacity: 1 },
-};
-const MARGIN_RED = '#dc2626';
-const SLANT_DEGREES = 15;
-/** Bề rộng nét viền chữ (mm). */
-const OUTLINE_MM = 0.18;
+const GRID_COLOR = '#93b4d8';
+const GUIDE_COLOR = '#4a74a8';
+
+/** Đường nét của mỗi dòng chữ, dựng một lần rồi dùng lại cho mọi chỗ lặp. */
+export type Glyphs = (text: string) => { solid: string; dots: string };
+
+export function useGlyphs(font: Handwriting, settings: Settings): Glyphs {
+  const scale = scaleOf(settings);
+  const { spacing } = pens(settings.size * settings.cell);
+  const dotted = settings.style === 'cham';
+  return useMemo(() => {
+    const cache = new Map<string, { solid: string; dots: string }>();
+    return (text) => {
+      let paths = cache.get(text);
+      if (!paths) {
+        const shape = font.shape(text);
+        paths = {
+          solid: outlinePath(shape, scale),
+          dots: dotted ? dotsPath(shape, scale, spacing) : '',
+        };
+        cache.set(text, paths);
+      }
+      return paths;
+    };
+  }, [font, scale, spacing, dotted]);
+}
 
 function Sample({
-  item,
-  y,
-  options,
+  glyphs,
   settings,
-  shape,
+  x,
+  y,
+  model,
 }: {
-  item: Item;
-  y: number;
-  options: Options;
+  glyphs: ReturnType<Glyphs>;
   settings: Settings;
-  shape: Shaper;
+  x: number;
+  y: number;
+  /** Chữ mẫu đậm ở đầu dòng. */
+  model: boolean;
 }) {
-  const run = shape(item.text);
-  const scale = settings.xHeight / run.xHeight;
-  // Chỉ ép ngang khi một từ dài hơn cả dòng.
-  const squeeze = Math.min(1, item.width / (run.width * settings.xHeight));
-  const x = settings.area.x + settings.indent + item.x;
-  const skew = options.slant ? ` skewX(-${SLANT_DEGREES})` : '';
-  const style = item.model ? 'solid' : options.style;
-  const outlined = style === 'dotted' || style === 'outline';
-  const stroke = OUTLINE_MM / scale;
+  const place = `translate(${x} ${y})`;
+  const { color, style } = settings;
+  const opacity = 1 - settings.fade / 100;
+  const { outline, dot } = pens(settings.size * settings.cell);
+
+  if (model) return <path data-sample="model" transform={place} d={glyphs.solid} fill={color} />;
+  if (style === 'cham') {
+    return (
+      <path
+        data-sample="cham"
+        transform={place}
+        d={glyphs.dots}
+        fill="none"
+        stroke={color}
+        strokeOpacity={opacity}
+        strokeWidth={dot}
+        strokeLinecap="round"
+      />
+    );
+  }
+  if (style === 'rong') {
+    // Vẽ viền dày gấp đôi rồi tô trắng đè lên: các đường chồng nhau bên trong nét bị che.
+    return (
+      <g data-sample="rong">
+        <path
+          transform={place}
+          d={glyphs.solid}
+          fill="none"
+          stroke={color}
+          strokeOpacity={opacity}
+          strokeWidth={outline * 2}
+        />
+        <path transform={place} d={glyphs.solid} fill="#fff" />
+      </g>
+    );
+  }
   return (
-    <path
-      data-sample={item.text}
-      d={run.d}
-      transform={`translate(${x} ${y})${skew} scale(${scale * squeeze} ${-scale})`}
-      fill={outlined ? 'none' : settings.color}
-      fillOpacity={item.opacity}
-      stroke={outlined ? settings.color : 'none'}
-      strokeOpacity={item.opacity}
-      strokeWidth={outlined ? stroke : 0}
-      strokeDasharray={style === 'dotted' ? `${stroke * 2} ${stroke * 2.5}` : undefined}
-    />
+    <path data-sample="mo" transform={place} d={glyphs.solid} fill={color} fillOpacity={opacity} />
   );
 }
 
-export function WorksheetPage({
+export function WritingPage({
   rows,
-  grid,
-  page,
-  pageCount,
-  options,
   settings,
-  shape,
+  glyphs,
+  studentName,
 }: {
   rows: Row[];
-  grid: Segment[];
-  page: number;
-  pageCount: number;
-  options: Options;
   settings: Settings;
-  shape: Shaper;
+  glyphs: Glyphs;
+  studentName?: string;
 }) {
-  const { width, height, margin, header } = settings;
+  const area = grid(settings);
+  const { cell, paper, guides } = settings;
+  const xHeight = settings.size * cell;
+
+  const across = Array.from(
+    { length: area.rows + 1 },
+    (_, i) => `M0 ${i * cell}H${area.width}`,
+  ).join('');
+  const down = Array.from(
+    { length: area.columns + 1 },
+    (_, i) => `M${i * cell} 0V${area.height}`,
+  ).join('');
+
+  let used = 0;
+  const placed = rows.map((row) => {
+    const top = used * cell;
+    used += row.cells;
+    return { ...row, y: top + row.baseline * cell };
+  });
+  const guide = (offset: number) =>
+    placed.map((row) => `M0 ${row.y - offset}H${area.width}`).join('');
+
   return (
-    <A4Page margin={0}>
+    <A4Page margin={MARGIN_MM}>
+      <div data-writing-header style={{ height: `${area.header}mm` }}>
+        <SheetHeader
+          title={settings.title}
+          school={settings.school}
+          showNameLine={settings.showNameLine}
+          studentName={studentName}
+        />
+      </div>
       <svg
-        className="block"
-        width={`${width}mm`}
-        height={`${height}mm`}
-        viewBox={`0 0 ${width} ${height}`}
+        className="mx-auto block overflow-visible"
+        width={`${area.width}mm`}
+        height={`${area.height}mm`}
+        viewBox={`0 0 ${area.width} ${area.height}`}
         role="img"
-        aria-label={`Trang luyện viết ${page + 1}`}
+        aria-label={`Dòng tập viết: ${[...new Set(rows.map((row) => row.text))].join(', ')}`}
       >
-        {toPaths(grid).map(({ stroke, dashed, d }) => (
+        {paper !== 'trang' && (
           <path
-            key={`${stroke}-${dashed}`}
-            d={d}
+            data-grid
+            d={paper === 'o-ly' ? across + down : across}
             fill="none"
-            stroke={stroke === 'margin' ? MARGIN_RED : options.lineColor}
-            strokeWidth={STROKES[stroke].width}
-            strokeOpacity={STROKES[stroke].opacity}
-            strokeDasharray={dashed ? '1 1' : undefined}
+            stroke={GRID_COLOR}
+            strokeWidth={0.15}
           />
-        ))}
-        {rows.map((row, index) =>
-          row.map((item, i) => (
+        )}
+        {guides && (
+          <>
+            <path data-guide="chan" d={guide(0)} fill="none" stroke={GUIDE_COLOR} strokeWidth={0.35} />
+            <path
+              data-guide="cao"
+              d={guide(xHeight)}
+              fill="none"
+              stroke={GUIDE_COLOR}
+              strokeWidth={0.2}
+              strokeDasharray="1.5 1"
+            />
+          </>
+        )}
+        {placed.map((row, i) =>
+          row.at.map((x, k) => (
             <Sample
-              key={`${index}-${i}`}
-              item={item}
-              y={baselineY(settings, index)}
-              options={options}
+              key={`${i}-${k}`}
+              glyphs={glyphs(row.text)}
               settings={settings}
-              shape={shape}
+              x={x}
+              y={row.y}
+              model={k === 0 && row.model}
             />
           )),
         )}
       </svg>
-      {header > 0 && (
-        <div
-          className="absolute break-words"
-          style={{ left: `${margin}mm`, top: `${margin}mm`, width: `${width - 2 * margin}mm` }}
-        >
-          <SheetHeader
-            title={options.title.trim()}
-            school={options.school.trim()}
-            showNameLine={options.showNameLine}
-          />
-        </div>
-      )}
-      {options.pageNumbers && (
-        <p
-          className="absolute text-center"
-          style={{ left: 0, width: '100%', bottom: `${margin - 3}mm`, fontSize: '9pt' }}
-        >
-          Trang {page + 1}/{pageCount}
-        </p>
-      )}
     </A4Page>
   );
 }

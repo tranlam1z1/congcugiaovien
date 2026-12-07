@@ -11,29 +11,31 @@ const meta: ToolMeta = {
   subjects: ['chung', 'tieng-viet', 'tieng-anh'],
   mode: 'print',
   keywords: ['ô chữ', 'tìm từ', 'crossword', 'word search'],
+  isNew: true,
   phase: 1,
   access: 'guest',
-  isNew: true,
   guide: [
-    'Chọn loại: tìm từ ẩn hoặc ô chữ có gợi ý.',
-    'Nhập mỗi dòng một từ; với ô chữ viết thêm gợi ý sau dấu “|”, ví dụ “con mèo | Con vật kêu meo meo”.',
-    'Chọn kích thước lưới và độ khó, giữ hoặc bỏ dấu tiếng Việt trong ô.',
-    'Bấm “Đổi bộ khác” để xếp lại lưới, rồi “In ngay” hoặc “Tải PDF”. Trang đáp án in ở cuối.',
+    'Chọn “Tìm từ ẩn” hoặc “Ô chữ có gợi ý”.',
+    'Nhập danh sách, mỗi dòng một từ. Ô chữ cần gợi ý theo dạng: từ | gợi ý.',
+    'Chỉnh kích thước lưới, độ khó, font trong ô rồi xem trước trang A4.',
+    'Bấm “Đổi bộ khác” để xếp lại. Ghi lại mã đề nếu cần in lại đúng bộ đó.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”. Đáp án in ở các trang cuối.',
   ],
   faq: [
     {
-      question: 'Vì sao có từ bị bỏ qua?',
+      question: 'Chữ có dấu nằm trong ô thế nào?',
       answer:
-        'Từ dài hơn cạnh lưới, trùng nhau hoặc không còn chỗ thì không xếp được. Công cụ ghi rõ từ nào bị bỏ để bạn tăng kích thước lưới hoặc bớt từ.',
+        'Mỗi ô giữ một chữ cái kèm đủ dấu, ví dụ “Ớ” là một ô. Cụm từ được viết liền, bỏ khoảng trắng.',
     },
     {
-      question: 'Cụm từ có dấu cách thì xếp thế nào?',
-      answer: 'Cụm từ được viết liền trong lưới, mỗi ô một chữ cái. Dấu cách, gạch nối và số được bỏ đi.',
+      question: 'Vì sao có từ không xuất hiện trong lưới?',
+      answer:
+        'Từ dài hơn lưới, lưới đã hết chỗ, hoặc ở ô chữ từ đó không có chữ cái nào giống hệt (kể cả dấu) để giao với từ khác. Công cụ ghi rõ các từ bị loại bên dưới danh sách; hãy tăng kích thước lưới hoặc bấm “Đổi bộ khác”.',
     },
     {
-      question: 'Ô chữ không ghép được hết các từ?',
+      question: 'Mỗi học sinh có thể nhận một đề khác nhau không?',
       answer:
-        'Mỗi từ trong ô chữ phải có ít nhất một chữ cái chung với từ khác để giao nhau. Thêm từ hoặc bấm “Đổi bộ khác” để thử cách ghép khác.',
+        'Có. Dán danh sách tên học sinh hoặc tăng số phiếu; mỗi phiếu được xếp lưới riêng và có đáp án tương ứng.',
     },
   ],
 };

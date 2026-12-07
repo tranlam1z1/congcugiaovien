@@ -4,102 +4,113 @@ import {
   expectNoSideScroll,
   findOverflow,
   openGroup,
+  pageCount,
   printFonts,
+  printPdf,
   readPdf,
   squash,
 } from './helpers';
 
+const KEY = 'kcc:tool:o-chu-tim-tu';
 const sheets = (page: Page) => page.locator('.a4-page:not([data-plain])');
-const wordList = (page: Page) => page.getByRole('textbox', { name: /Danh sách từ/ });
+const answers = (page: Page) => page.locator('.a4-page[data-plain]');
+const kind = (page: Page) => page.getByRole('combobox', { name: 'Loại ô chữ' });
+const list = (page: Page) => page.getByRole('textbox', { name: 'Mỗi dòng một từ' });
 
 async function open(page: Page) {
   await page.goto('/o-chu-tim-tu');
   await expect(page.getByText(/^[1-9]\d* trang A4$/)).toBeVisible();
 }
 
-test('mặc định: bảng tìm từ 12×12, danh sách 8 từ, kèm trang đáp án', async ({ page }) => {
+test('tìm từ: lưới đúng cỡ, có danh sách từ, đáp án tô ô; PDF và bản in đủ trang', async ({
+  page,
+}) => {
   await open(page);
-  await expect(page.getByText('2 trang A4')).toBeVisible();
-  const cells = sheets(page).locator('[data-item].grid > div');
-  await expect(cells).toHaveCount(144);
-  await expect(sheets(page).locator('ol li')).toHaveCount(8);
-  await expect(sheets(page)).toContainText('TRƯỜNG HỌC');
-  // Đáp án tô nền đúng số ô của các từ (ô giao nhau chỉ tính một lần).
-  const shaded = await page
-    .locator('.a4-page[data-plain] [data-item] > div')
-    .evaluateAll((els) => els.filter((el) => (el as HTMLElement).style.background).length);
-  expect(shaded).toBeGreaterThan(10);
-});
+  await expect(sheets(page).locator('[data-grid] span')).toHaveCount(144);
+  await expect(sheets(page).locator('li')).toHaveCount(12);
+  expect(await answers(page).locator('[data-marked]').count()).toBeGreaterThan(20);
 
-test('báo từ quá dài và từ không xếp được', async ({ page }) => {
-  await open(page);
-  await wordList(page).fill('mèo\nchim\nthành phố hồ chí minh');
-  await expect(page.getByText(/thành phố hồ chí minh \(dài hơn lưới 12 ô\)/)).toBeVisible();
-  await openGroup(page, 'Lưới');
-  await page.getByRole('spinbutton', { name: /Kích thước lưới/ }).fill('20');
-  await expect(page.getByText(/dài hơn lưới/)).toBeHidden();
-  await expect(sheets(page).locator('ol li')).toHaveCount(3);
-});
-
-test('ô chữ: đánh số, gợi ý ngang dọc, đáp án điền chữ; PDF giữ dấu', async ({ page }) => {
-  await open(page);
-  await page.getByRole('combobox', { name: 'Loại' }).selectOption('o-chu');
-  await expect(sheets(page)).toContainText('Hàng ngang');
-  await expect(sheets(page)).toContainText('Con vật kêu meo meo');
-  await expect(sheets(page).getByText(/\(\d+ chữ cái\)/).first()).toBeVisible();
-
-  const answer = page.locator('.a4-page[data-plain]');
-  await expect(answer).toContainText('M');
+  const total = await pageCount(page);
   const pdf = await readPdf((await downloadFile(page, 'Tải PDF')).data);
-  const all = pdf.map((p) => p.text).join('');
-  expect(all).toContain(squash('Hàng ngang'));
-  expect(all).toContain(squash('Nơi em đến học mỗi ngày'));
-  expect(pdf[0]!.width).toBeCloseTo(210, 0);
+  expect(pdf).toHaveLength(total);
+  expect(pdf[0]!.text).toContain(squash('Tìm và khoanh tròn'));
+  expect(pdf[0]!.text).toContain(squash('trường học'));
+  expect(pdf.at(-1)!.text).toContain(squash('Đáp án'));
+  expect(await readPdf(await printPdf(page))).toHaveLength(total);
+
+  await openGroup(page, 'Loại và độ khó');
+  await page.getByRole('checkbox', { name: 'Hiện danh sách từ cần tìm' }).uncheck();
+  await expect(sheets(page).locator('li')).toHaveCount(0);
 });
 
-test('nhớ tùy chọn sau khi tải lại; về mặc định', async ({ page }) => {
+test('ô chữ: ô trống trên phiếu, có gợi ý ngang dọc, đáp án điền chữ', async ({ page }) => {
   await open(page);
-  await wordList(page).fill('mèo\nchó');
+  await kind(page).selectOption('o-chu');
+  await expect(sheets(page).first()).toContainText('Hàng ngang');
+  await expect(sheets(page).first()).toContainText('Hàng dọc');
+  await expect(sheets(page).first()).toContainText('Nơi em đến học mỗi ngày');
+  const cells = sheets(page).locator('[data-cell]');
+  expect(await cells.count()).toBeGreaterThan(30);
+  // Phiếu học sinh chỉ có số thứ tự, đáp án có chữ.
+  expect((await cells.allTextContents()).join('')).toMatch(/^\d+$/);
+  expect((await answers(page).locator('[data-cell]').allTextContents()).join('')).toContain('H');
+  const pdf = await readPdf((await downloadFile(page, 'Tải PDF')).data);
+  expect(pdf).toHaveLength(await pageCount(page));
+  expect(pdf[0]!.text).toContain(squash('Hàng ngang'));
+});
+
+test('báo từ bị loại; danh sách rỗng thì khoá nút in; nhớ tùy chọn', async ({ page }) => {
+  await open(page);
+  await openGroup(page, 'Danh sách từ');
+  await list(page).fill('con cá\nmột cụm từ dài hơn cả lưới này');
+  await expect(page.getByText(/Dài hơn lưới.*một cụm từ dài/)).toBeVisible();
+  await expect(page.getByText('Xếp được 1/2 từ.')).toBeVisible();
+  await list(page).fill('');
+  await expect(page.getByText('0 trang A4')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In ngay' })).toBeDisabled();
+
+  await list(page).fill('con cá\nlá cờ');
   await page.reload();
-  await expect(wordList(page)).toHaveValue('mèo\nchó');
-  await page.getByRole('button', { name: 'Về mặc định' }).first().click();
-  await expect(wordList(page)).toHaveValue(/con mèo/);
+  await expect(sheets(page).locator('li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Về mặc định' }).click();
+  await expect(sheets(page).locator('li')).toHaveCount(12);
 });
 
-test('không tràn trang với mọi font, cỡ chữ, cả hai loại', async ({ page }) => {
+test('không tràn khung hay tràn trang với mọi font, loại, cỡ lưới, cỡ chữ', async ({ page }) => {
   test.setTimeout(240_000);
-  const errors: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await open(page);
-  const long = Array.from(
-    { length: 40 },
-    (_, i) =>
-      `${['hành tinh xanh', 'cầu vồng bảy sắc', 'nghìn năm văn hiến', 'trường tiểu học'][i % 4]} ${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))} | Gợi ý khá dài để kiểm tra việc xuống dòng của phần gợi ý ô chữ số ${i + 1} trên trang giấy A4`,
-  ).join('\n');
+  const words = [
+    'nghiêng nghiêng | ' + 'Một gợi ý rất dài để thử xuống dòng trong cột hẹp '.repeat(2).slice(0, 100),
+    ...Array.from(
+      { length: 39 },
+      (_, i) =>
+        `${['con mèo', 'bông hoa', 'trường học', 'MMMMM', 'khuỷu tay'][i % 5]} ${i} | Gợi ý cho từ số ${i} khá là dài dòng văn tự để chiếm nhiều dòng`,
+    ),
+  ].join('\n');
+
   const problems: string[] = [];
   for (const [font, family] of await printFonts(page)) {
-    for (const largeText of [false, true]) {
-      for (const kind of ['tim-tu', 'o-chu']) {
-        const found = await findOverflow(
-          page,
-          'kcc:tool:o-chu-tim-tu',
-          {
+    for (const type of ['tim-tu', 'o-chu']) {
+      for (const size of [6, 20]) {
+        for (const largeText of [false, true]) {
+          const options = {
             font,
+            gridFont: font,
             largeText,
-            kind,
-            size: 20,
-            words: long,
-            title: 'Ô chữ ôn tập cuối tuần môn Tiếng Việt lớp 3 chủ đề thiên nhiên',
-            school: 'Trường Tiểu học Nguyễn Thị Minh Khai',
-          },
-          family,
-        );
-        problems.push(...found.map((p) => `${font} ${largeText} ${kind}: ${p}`));
+            size,
+            kind: type,
+            level: 'kho',
+            words,
+            school: 'Trường Tiểu học Nguyễn Thị Minh Khai, Lớp 1A',
+            title: 'Phiếu ôn tập tiếng Việt cuối tuần dành cho các bạn học sinh lớp Một',
+          };
+          const found = await findOverflow(page, KEY, options, family);
+          problems.push(...found.map((p) => `${font} ${type} ${size} ${largeText}: ${p}`));
+        }
       }
     }
   }
   expect(problems).toEqual([]);
-  expect(errors).toEqual([]);
 });
 
 test('điện thoại 375px không tràn ngang', async ({ page }) => {

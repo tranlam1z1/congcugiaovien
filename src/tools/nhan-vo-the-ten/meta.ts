@@ -13,6 +13,22 @@ const meta: ToolMeta = {
   keywords: ['nhãn tên', 'bảng tên'],
   phase: 2,
   access: 'pro',
+  guide: [
+    'Chọn nhãn vở hoặc thẻ tên để bàn.',
+    'Nhập trường, lớp, môn và dán danh sách tên.',
+    'Chọn khung và màu.',
+    'In rồi cắt; thẻ để bàn gấp theo nét đứt.',
+  ],
+  faq: [
+    {
+      question: 'Không có danh sách thì sao?',
+      answer: 'Nhãn để trống dòng họ tên cho học sinh tự viết.',
+    },
+    {
+      question: 'Dữ liệu tôi nhập có gửi lên mạng không?',
+      answer: 'Không. Mọi thứ được xử lý và lưu ngay trên máy của bạn.',
+    },
+  ],
 };
 
 export default meta;

@@ -1,137 +1,164 @@
 /**
- * Kho câu nhận xét theo Thông tư 27/2020 (mức đạt được: Hoàn thành tốt / Hoàn thành /
- * Chưa hoàn thành; phẩm chất: Tốt / Đạt / Cần cố gắng).
- * {S}: chủ ngữ đầu câu ("Em", "Con", "An"); {s}: chủ ngữ giữa câu.
+ * Kho câu nhận xét tự soạn, theo ba mức của Thông tư 27/2020 (Thông tư 89/2026 không đổi
+ * tên các mức). Câu không so sánh em này với bạn khác.
+ *
+ * `{X}` là cách xưng hô viết hoa đầu câu, `{x}` dùng giữa câu, `{môn}` là tên môn.
  */
-export type Learning = 'htt' | 'ht' | 'cht';
-export type Quality = 't' | 'd' | 'ccg';
-export type Focus = 'chung' | 'toan' | 'tieng-viet' | 'tieng-anh';
 
-type ByLevel<K extends string> = Record<K, readonly string[]>;
+export type Study = 'tot' | 'dat' | 'chua';
+export type Quality = 'tot' | 'dat' | 'cg';
+export type Focus = 'chung' | 'toan' | 'tieng-viet' | 'tieng-anh' | 'khac';
 
-export const OPENING: ByLevel<Learning> = {
-  htt: [
-    '{S} chăm chỉ, tích cực phát biểu xây dựng bài.',
-    '{S} tiếp thu bài nhanh, hoàn thành tốt các nhiệm vụ học tập.',
-    '{S} học tập tự giác, ham học hỏi.',
-    '{S} tập trung trong giờ học, làm bài đầy đủ và chính xác.',
+/** Câu mở đầu: thái độ và phẩm chất. */
+export const OPENINGS: Record<Quality, string[]> = {
+  tot: [
+    '{X} chăm ngoan, lễ phép và có tinh thần trách nhiệm.',
+    '{X} tự giác trong học tập, biết quan tâm và giúp đỡ mọi người.',
+    '{X} đi học chuyên cần, trung thực và tích cực tham gia hoạt động của lớp.',
+    '{X} lễ phép với thầy cô, đoàn kết với bạn bè và giữ nền nếp tốt.',
+    '{X} có ý thức tự quản, luôn hoàn thành việc được giao.',
+    '{X} vui vẻ, hoà đồng và sẵn sàng nhận nhiệm vụ chung.',
   ],
-  ht: [
-    '{S} chăm chỉ, hoàn thành các nhiệm vụ học tập.',
-    '{S} có cố gắng trong học tập, nắm được kiến thức cơ bản.',
-    '{S} tiếp thu bài khá, hoàn thành các yêu cầu của bài học.',
-    '{S} chịu khó học tập, làm đủ bài được giao.',
+  dat: [
+    '{X} ngoan, biết vâng lời thầy cô và hoà đồng với bạn bè.',
+    '{X} đi học đều và thực hiện được nền nếp của lớp.',
+    '{X} lễ phép, có tham gia các hoạt động chung của lớp.',
+    '{X} biết giữ gìn đồ dùng và làm được việc được giao.',
+    '{X} thân thiện với bạn bè, thực hiện được nội quy trường lớp.',
   ],
-  cht: [
-    '{S} đã có cố gắng nhưng còn chậm hoàn thành nhiệm vụ học tập.',
-    '{S} tiếp thu bài còn chậm, cần thêm thời gian để nắm kiến thức cơ bản.',
-    '{S} chưa tập trung trong giờ học, một số bài còn chưa hoàn thành.',
+  cg: [
+    '{X} ngoan nhưng cần chú ý hơn đến nền nếp học tập.',
+    '{X} cần mạnh dạn và tự giác hơn khi tham gia hoạt động của lớp.',
+    '{X} cần cố gắng chuẩn bị đầy đủ đồ dùng và bài trước khi đến lớp.',
+    '{X} cần tập trung hơn trong giờ học và thực hiện tốt nội quy.',
+    '{X} cần rèn thói quen tự hoàn thành việc của mình đúng hạn.',
   ],
 };
 
-export const BODY: Record<Focus, ByLevel<Learning>> = {
+/** Câu thân: kết quả học tập theo trọng tâm. */
+export const BODIES: Record<Focus, Record<Study, string[]>> = {
   chung: {
-    htt: [
-      'Kỹ năng đọc, viết, tính toán tốt.',
-      'Biết vận dụng kiến thức đã học vào thực tế.',
-      'Trình bày bài sạch đẹp, cẩn thận.',
+    tot: [
+      '{X} tiếp thu bài nhanh, nắm chắc kiến thức và vận dụng tốt vào bài tập.',
+      '{X} hoàn thành tốt các nội dung học tập, trình bày bài sạch sẽ, rõ ràng.',
+      '{X} chủ động phát biểu, tự học tốt và biết hợp tác khi làm việc nhóm.',
+      'Kết quả học tập của {x} rất tốt, {x} diễn đạt ý tự tin và mạch lạc.',
     ],
-    ht: [
-      'Đọc, viết, tính toán đạt yêu cầu.',
-      'Trình bày bài tương đối cẩn thận.',
-      'Làm được các bài tập cơ bản.',
+    dat: [
+      '{X} nắm được kiến thức cơ bản và hoàn thành các bài tập theo yêu cầu.',
+      '{X} hoàn thành nội dung các môn học, có tiến bộ trong cách trình bày bài.',
+      '{X} làm được các bài cơ bản, đôi lúc còn cần thầy cô gợi ý.',
+      'Kết quả học tập của {x} đạt yêu cầu, {x} đã chú ý nghe giảng hơn.',
     ],
-    cht: [
-      'Kỹ năng đọc, viết, tính toán còn hạn chế.',
-      'Trình bày bài chưa cẩn thận.',
-      'Còn lúng túng khi làm bài tập.',
+    chua: [
+      '{X} còn lúng túng với một số kiến thức cơ bản và cần được hướng dẫn thêm.',
+      '{X} chưa hoàn thành một số yêu cầu học tập, nhất là các bài cần tự làm.',
+      '{X} tiếp thu bài còn chậm, cần được ôn lại thường xuyên.',
+      'Một số nội dung học tập {x} chưa nắm vững, cần có thêm thời gian luyện tập.',
     ],
   },
   toan: {
-    htt: [
-      'Tính toán nhanh, chính xác, biết giải bài toán có lời văn.',
-      'Nắm vững các phép tính, vận dụng giải toán linh hoạt.',
-      'Đặt tính và tính đúng, trình bày bài toán rõ ràng.',
+    tot: [
+      '{X} tính toán nhanh, chính xác và giải toán có lời văn tốt.',
+      '{X} nắm chắc các phép tính, biết chọn cách làm hợp lí.',
+      '{X} học tốt môn Toán, trình bày bài giải rõ ràng, đủ bước.',
+      '{X} vận dụng kiến thức Toán linh hoạt, thích tìm cách giải mới.',
     ],
-    ht: [
-      'Thực hiện được các phép tính cơ bản.',
-      'Biết đặt tính và tính, đôi khi còn nhầm lẫn.',
-      'Giải được bài toán đơn giản, cần cẩn thận hơn khi tính.',
+    dat: [
+      '{X} thực hiện được các phép tính cơ bản, đôi khi còn nhầm khi tính.',
+      '{X} làm được bài toán quen thuộc, cần đọc kĩ đề hơn khi giải toán có lời văn.',
+      '{X} hoàn thành yêu cầu môn Toán, nên kiểm tra lại bài trước khi nộp.',
+      '{X} nắm được cách đặt tính và tính, tốc độ làm bài đã khá hơn.',
     ],
-    cht: [
-      'Thực hiện phép tính còn chậm và hay nhầm lẫn.',
-      'Còn lúng túng khi giải bài toán có lời văn.',
-      'Đặt tính chưa thẳng cột, kết quả tính còn sai.',
+    chua: [
+      '{X} còn nhầm lẫn khi thực hiện phép tính và cần ôn lại bảng cộng, trừ, nhân, chia.',
+      '{X} chưa giải được bài toán có lời văn khi không có gợi ý.',
+      '{X} tính còn chậm, cần luyện thêm các phép tính cơ bản.',
+      '{X} chưa nắm vững cách đặt tính, cần được kèm thêm môn Toán.',
     ],
   },
   'tieng-viet': {
-    htt: [
-      'Đọc to, rõ ràng, lưu loát; viết đúng chính tả, chữ đẹp.',
-      'Hiểu nội dung bài đọc, viết câu và đoạn văn mạch lạc.',
-      'Vốn từ phong phú, biết dùng từ đặt câu hay.',
+    tot: [
+      '{X} đọc to, rõ, diễn cảm và hiểu tốt nội dung bài.',
+      '{X} viết chữ đúng mẫu, ít sai chính tả và đặt câu hay.',
+      '{X} học tốt môn Tiếng Việt, vốn từ phong phú, diễn đạt mạch lạc.',
+      '{X} viết đoạn văn đủ ý, câu văn rõ ràng và có cảm xúc.',
     ],
-    ht: [
-      'Đọc tương đối trôi chảy, viết đúng mẫu chữ.',
-      'Hiểu nội dung chính của bài đọc, viết được câu đơn giản.',
-      'Viết khá đúng chính tả, chữ viết cần đều nét hơn.',
+    dat: [
+      '{X} đọc đúng bài, cần đọc to và ngắt nghỉ đúng chỗ hơn.',
+      '{X} viết được bài theo yêu cầu, còn mắc một vài lỗi chính tả.',
+      '{X} hiểu được nội dung chính của bài đọc, nên viết câu đầy đủ hơn.',
+      '{X} hoàn thành yêu cầu môn Tiếng Việt, chữ viết đã tiến bộ.',
     ],
-    cht: [
-      'Đọc còn chậm, đánh vần chưa thành thạo.',
-      'Viết còn sai chính tả, chữ viết chưa đúng mẫu.',
-      'Còn khó khăn khi viết câu, đoạn văn.',
+    chua: [
+      '{X} đọc còn chậm, đôi lúc phải đánh vần và cần luyện đọc mỗi ngày.',
+      '{X} còn sai nhiều lỗi chính tả, cần luyện viết thêm.',
+      '{X} chưa viết được câu đầy đủ ý khi không có gợi ý.',
+      '{X} hiểu bài đọc còn hạn chế, cần được đọc cùng và hỏi lại nội dung.',
     ],
   },
   'tieng-anh': {
-    htt: [
-      'Phát âm chuẩn, nhớ nhiều từ vựng, mạnh dạn giao tiếp.',
-      'Nghe hiểu tốt, sử dụng đúng các mẫu câu đã học.',
-      'Đọc và viết từ vựng chính xác, tích cực luyện nói.',
+    tot: [
+      '{X} phát âm rõ, nhớ từ vựng tốt và mạnh dạn nói tiếng Anh.',
+      '{X} nghe hiểu và trả lời câu hỏi tiếng Anh tốt.',
+      '{X} học tốt môn Tiếng Anh, đọc và viết được các mẫu câu đã học.',
+      '{X} tích cực giao tiếp bằng tiếng Anh trong giờ học.',
     ],
-    ht: [
-      'Nhớ được từ vựng và mẫu câu cơ bản.',
-      'Phát âm tương đối rõ, cần mạnh dạn giao tiếp hơn.',
-      'Nghe hiểu được các câu đơn giản.',
+    dat: [
+      '{X} nhớ được từ và mẫu câu cơ bản, cần mạnh dạn nói hơn.',
+      '{X} nghe và làm theo được yêu cầu đơn giản bằng tiếng Anh.',
+      '{X} hoàn thành yêu cầu môn Tiếng Anh, cần chú ý phát âm âm cuối.',
+      '{X} đọc được câu ngắn, viết từ đôi lúc còn thiếu chữ cái.',
     ],
-    cht: [
-      'Còn quên nhiều từ vựng, phát âm chưa rõ.',
-      'Chưa mạnh dạn nói tiếng Anh.',
-      'Còn khó khăn khi nghe và đọc câu đơn giản.',
+    chua: [
+      '{X} còn quên nhiều từ vựng, cần ôn lại thường xuyên.',
+      '{X} ngại nói tiếng Anh, cần được khuyến khích và luyện nghe thêm.',
+      '{X} chưa đọc được các mẫu câu đã học khi không có hỗ trợ.',
+      '{X} cần luyện thêm cách đọc và viết các từ quen thuộc.',
+    ],
+  },
+  khac: {
+    tot: [
+      '{X} học tốt môn {môn}, tiếp thu nhanh và thực hành thành thạo.',
+      '{X} nắm chắc nội dung môn {môn}, biết liên hệ với thực tế.',
+      '{X} tích cực, sáng tạo trong các hoạt động của môn {môn}.',
+    ],
+    dat: [
+      '{X} hoàn thành yêu cầu môn {môn}, thực hành được những nội dung cơ bản.',
+      '{X} nắm được nội dung chính của môn {môn}, nên tham gia phát biểu nhiều hơn.',
+      '{X} làm được bài thực hành môn {môn} khi được hướng dẫn.',
+    ],
+    chua: [
+      '{X} chưa nắm vững một số nội dung môn {môn}.',
+      '{X} còn lúng túng khi thực hành môn {môn}, cần được hướng dẫn thêm.',
+      '{X} chưa hoàn thành một số yêu cầu của môn {môn}.',
     ],
   },
 };
 
-export const QUALITY: ByLevel<Quality> = {
-  t: [
-    '{S} lễ phép, đoàn kết, biết giúp đỡ bạn bè.',
-    '{S} ngoan, trung thực, có trách nhiệm với việc được giao.',
-    '{S} chăm làm, yêu thương bạn bè, kính trọng thầy cô.',
+/** Câu khuyên: dùng chung cho mọi trọng tâm. */
+export const ADVICE: Record<Study, string[]> = {
+  tot: [
+    '{X} hãy tiếp tục phát huy nhé!',
+    'Mong {x} giữ vững kết quả và chia sẻ cách học với các bạn.',
+    '{X} nên đọc thêm sách để mở rộng hiểu biết.',
+    'Thầy cô tin {x} sẽ còn tiến bộ hơn nữa.',
+    '{X} hãy mạnh dạn thử sức với những bài khó hơn.',
+    'Mong {x} luôn giữ niềm yêu thích học tập.',
   ],
-  d: [
-    '{S} ngoan, biết vâng lời thầy cô.',
-    '{S} hòa đồng với bạn bè, thực hiện đúng nội quy lớp.',
-    '{S} lễ phép, có ý thức giữ gìn sách vở.',
+  dat: [
+    '{X} cố gắng luyện tập thêm để làm bài chắc chắn hơn nhé!',
+    '{X} nên mạnh dạn hỏi khi chưa hiểu bài.',
+    'Mong {x} dành thêm thời gian ôn bài ở nhà.',
+    '{X} chú ý làm bài cẩn thận và soát lại trước khi nộp.',
+    'Thầy cô tin {x} sẽ tiến bộ nếu kiên trì luyện tập.',
+    '{X} hãy tích cực phát biểu hơn trong giờ học.',
   ],
-  ccg: [
-    '{S} cần chú ý giữ trật tự và thực hiện tốt nội quy lớp học.',
-    '{S} cần hòa nhã hơn với bạn bè.',
-    '{S} cần có trách nhiệm hơn với việc được giao.',
-  ],
-};
-
-export const ADVICE: ByLevel<Learning> = {
-  htt: [
-    'Tiếp tục phát huy nhé!',
-    'Cố gắng giữ vững kết quả này nhé!',
-    'Hãy tiếp tục tìm tòi, học hỏi thêm nhé!',
-  ],
-  ht: [
-    '{S} cố gắng hơn nữa để tiến bộ nhé!',
-    'Chăm luyện tập thêm ở nhà để học tốt hơn nhé!',
-    '{S} mạnh dạn phát biểu hơn trong giờ học nhé!',
-  ],
-  cht: [
-    '{S} cần luyện tập thêm ở nhà, gia đình cùng kèm cặp để {s} tiến bộ.',
-    'Cần tập trung hơn trong giờ học và hỏi thầy cô khi chưa hiểu.',
-    'Cố gắng hoàn thành bài tập mỗi ngày để tiến bộ hơn nhé!',
+  chua: [
+    '{X} cần ôn bài mỗi ngày, thầy cô và gia đình sẽ cùng giúp {x}.',
+    'Gia đình phối hợp cùng {x} luyện tập thêm ở nhà.',
+    '{X} đừng ngại hỏi, hãy tập từng bài nhỏ cho thật chắc.',
+    'Mong {x} chăm chỉ hơn, mỗi ngày tiến bộ một chút.',
+    '{X} cần chú ý nghe giảng và hoàn thành bài tại lớp.',
   ],
 };

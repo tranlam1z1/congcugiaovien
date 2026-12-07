@@ -13,6 +13,17 @@ const meta: ToolMeta = {
   keywords: ['tranh tô màu', 'con vật', 'xe cộ', 'tết', 'trung thu'],
   phase: 2,
   access: 'free',
+  guide: [
+    'Bấm chọn các tranh theo chủ đề.',
+    'Chọn 1 hoặc 2 tranh mỗi trang, bật chữ tên tranh.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Tranh có bản quyền không?',
+      answer: 'Tranh do dự án tự vẽ, không dùng nhân vật có bản quyền.',
+    },
+  ],
 };
 
 export default meta;

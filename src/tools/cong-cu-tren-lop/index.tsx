@@ -1,172 +1,115 @@
-import { useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { ClassListPanel } from '@/components/ClassListPanel';
-import { CheckboxField, NumberField, TextAreaField } from '@/components/fields';
+import type { OptionGroup } from '@/components/OptionPanel';
 import { ToolLayout } from '@/components/ToolLayout';
 import { activeClass, parseStudents } from '@/core/classes/model';
 import { useClassStore } from '@/core/classes/useClassStore';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
-import { Countdown } from './Countdown';
-import { MAX_SENSITIVITY, MIN_SENSITIVITY, numberItems, parseItems } from './logic';
-import { NoiseMeter } from './NoiseMeter';
-import { Picker } from './Picker';
-
-type Tab = 'goi-ten' | 'dem-nguoc' | 'tieng-on' | 'boc-tham';
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'goi-ten', label: 'Gọi tên' },
-  { id: 'dem-nguoc', label: 'Đếm ngược' },
-  { id: 'tieng-on', label: 'Tiếng ồn' },
-  { id: 'boc-tham', label: 'Bốc thăm' },
-];
-
-const MAX_MINUTES = 99;
-const MAX_ITEMS = 200;
-
-const DEFAULTS = {
-  tab: 'goi-ten' as Tab,
-  /** Tên đã gọi, theo thứ tự. */
-  called: [] as string[],
-  items: numberItems(10),
-  drawn: [] as string[],
-  minutes: 5,
-  sound: true,
-  sensitivity: 5,
-};
+import { CountdownPanel } from './CountdownPanel';
+import { DrawPanel } from './DrawPanel';
+import { formatTime, keepKnown } from './logic';
+import { NoisePanel } from './NoisePanel';
+import { DrawFields, SensitivityField, TimeFields } from './OptionFields';
+import { DEFAULTS, drawItems, MAX_HISTORY, TAB_NAMES, TABS, toOptions } from './options';
+import { useCountdown } from '@/core/present/useCountdown';
+import { WheelPanel } from './WheelPanel';
 
 export default function CongCuTrenLop({ tool }: { tool: ToolMeta }) {
-  const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
+  const [stored, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
+  const options = toOptions(stored);
+  const { tab } = options;
   const classes = useClassStore();
   const current = activeClass(classes.store);
-  const names = useMemo(() => parseStudents(current.text).map((s) => s.name), [current.text]);
-  const items = useMemo(() => parseItems(options.items).slice(0, MAX_ITEMS), [options.items]);
-  const [fillCount, setFillCount] = useState(30);
+  const names = parseStudents(current.text).map((s) => s.name);
+  const classKey = String(current.id);
+  const called = keepKnown(names, options.called[classKey] ?? [], true);
+  const items = drawItems(options);
+  const drawn = keepKnown(items, options.drawn, options.once);
+  const countdown = useCountdown(options.minutes * 60 + options.seconds, options.sound);
 
-  const tab = TABS.some((t) => t.id === options.tab) ? options.tab : 'goi-ten';
-  const called = Array.isArray(options.called) ? options.called : [];
-  const drawn = Array.isArray(options.drawn) ? options.drawn : [];
-  const minutes = Math.min(MAX_MINUTES, Math.max(1, Math.round(options.minutes) || 1));
+  const resetAll = useCallback(() => {
+    countdown.reset();
+    reset();
+  }, [countdown.reset, reset]);
 
-  const panels: Record<Tab, JSX.Element> = {
-    'goi-ten': (
-      <Picker
-        items={names}
-        drawn={called}
-        onDraw={(name) => patch({ called: [...called, name] })}
-        onRestart={() => patch({ called: [] })}
-        noun="em"
-        drawLabel="Quay gọi tên"
-        restartLabel="Gọi lại từ đầu"
-        empty={
-          classes.loaded ? 'Chưa có học sinh. Dán danh sách ở mục “Danh sách lớp”.' : 'Đang mở danh sách lớp…'
-        }
-      />
-    ),
-    'dem-nguoc': (
-      <Countdown
-        minutes={minutes}
-        sound={options.sound}
-        onMinutesChange={(value) => patch({ minutes: value })}
-      />
-    ),
-    'tieng-on': <NoiseMeter sensitivity={options.sensitivity} />,
-    'boc-tham': (
-      <Picker
-        items={items}
-        drawn={drawn}
-        onDraw={(item) => patch({ drawn: [...drawn, item] })}
-        onRestart={() => patch({ drawn: [] })}
-        noun="thăm"
-        drawLabel="Bốc một thăm"
-        restartLabel="Bốc lại từ đầu"
-        empty="Chưa có thăm nào. Nhập ở mục “Bốc thăm”, mỗi dòng một thăm."
-      />
-    ),
+  const groups: Record<typeof tab, OptionGroup[]> = {
+    'vong-quay': [{ title: 'Danh sách lớp', content: <ClassListPanel classes={classes} /> }],
+    'dem-nguoc': [
+      { title: 'Đếm ngược', content: <TimeFields options={options} onChange={patch} /> },
+    ],
+    'tieng-on': [
+      { title: 'Đo tiếng ồn', content: <SensitivityField options={options} onChange={patch} /> },
+    ],
+    'boc-tham': [{ title: 'Bốc thăm', content: <DrawFields options={options} onChange={patch} /> }],
   };
+
+  // Đồng hồ vẫn chạy khi đang ở công cụ khác.
+  const timerBadge =
+    tab !== 'dem-nguoc' && countdown.status !== 'idle'
+      ? countdown.status === 'done'
+        ? ' · Hết giờ'
+        : ` · ${formatTime(countdown.seconds)}`
+      : '';
 
   return (
     <ToolLayout
       tool={tool}
-      onReset={reset}
-      options={[
-        { title: 'Danh sách lớp', content: <ClassListPanel classes={classes} /> },
-        {
-          title: 'Bốc thăm',
-          content: (
-            <>
-              <TextAreaField
-                label="Các thăm (mỗi dòng một thăm)"
-                rows={8}
-                value={options.items}
-                hint={`Số câu hỏi, thứ tự thuyết trình, tên bài... Tối đa ${MAX_ITEMS} thăm.`}
-                onChange={(text) => patch({ items: text, drawn: [] })}
-              />
-              <NumberField
-                label="Điền số từ 1 đến"
-                value={fillCount}
-                min={1}
-                max={MAX_ITEMS}
-                onChange={setFillCount}
-              />
-              <button
-                type="button"
-                className="btn"
-                onClick={() => patch({ items: numberItems(fillCount), drawn: [] })}
-              >
-                Điền số 1 đến {fillCount}
-              </button>
-            </>
-          ),
-        },
-        {
-          title: 'Đếm ngược',
-          content: (
-            <>
-              <NumberField
-                label="Số phút"
-                value={minutes}
-                min={1}
-                max={MAX_MINUTES}
-                onChange={(value) => patch({ minutes: value })}
-              />
-              <CheckboxField
-                label="Chuông khi hết giờ"
-                checked={options.sound}
-                onChange={(sound) => patch({ sound })}
-              />
-            </>
-          ),
-        },
-        {
-          title: 'Đo tiếng ồn',
-          content: (
-            <NumberField
-              label="Độ nhạy"
-              value={options.sensitivity}
-              min={MIN_SENSITIVITY}
-              max={MAX_SENSITIVITY}
-              hint="1: ít nhạy, chỉ báo khi rất ồn. 10: rất nhạy."
-              onChange={(sensitivity) => patch({ sensitivity })}
-            />
-          ),
-        },
-      ]}
+      onReset={resetAll}
+      options={groups[tab]}
       stage={
-        <div className="flex w-full flex-col items-center gap-6 pt-14">
+        <div className="flex w-full flex-col items-center gap-6 [.stage-full_&]:pt-20">
           <div role="group" aria-label="Chọn công cụ" className="flex flex-wrap justify-center gap-2">
-            {TABS.map((t) => (
+            {TABS.map((id) => (
               <button
-                key={t.id}
+                key={id}
                 type="button"
-                className="chip aria-pressed:border-2 aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-accent"
-                aria-pressed={tab === t.id}
-                onClick={() => patch({ tab: t.id })}
+                className="toggle rounded-full px-4 [.stage-full_&]:text-[1.25rem]"
+                aria-pressed={tab === id}
+                onClick={() => patch({ tab: id })}
               >
-                {t.label}
+                {TAB_NAMES[id]}
+                {id === 'dem-nguoc' && timerBadge}
               </button>
             ))}
           </div>
-          {panels[tab]}
+
+          {tab === 'vong-quay' &&
+            (classes.loaded ? (
+              <WheelPanel
+                key={classKey}
+                names={names}
+                called={called}
+                sound={options.sound}
+                onCalled={(name) =>
+                  patch({ called: { ...options.called, [classKey]: [...called, name] } })
+                }
+                onRestart={() => patch({ called: { ...options.called, [classKey]: [] } })}
+              />
+            ) : (
+              <p role="status">Đang mở danh sách lớp…</p>
+            ))}
+          {tab === 'dem-nguoc' && (
+            <CountdownPanel
+              countdown={countdown}
+              minutes={options.minutes}
+              seconds={options.seconds}
+              onPreset={(minutes) => {
+                countdown.reset();
+                patch({ minutes, seconds: 0 });
+              }}
+            />
+          )}
+          {tab === 'tieng-on' && <NoisePanel sensitivity={options.sensitivity} />}
+          {tab === 'boc-tham' && (
+            <DrawPanel
+              items={items}
+              drawn={drawn}
+              once={options.once}
+              onDraw={(picked) => patch({ drawn: [...drawn, ...picked].slice(-MAX_HISTORY) })}
+              onRestart={() => patch({ drawn: [] })}
+            />
+          )}
         </div>
       }
     />

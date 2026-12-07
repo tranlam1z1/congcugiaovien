@@ -1,107 +1,130 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { createShaper } from './glyphs';
-import { ASCENT_X, DEFAULTS, DESCENT_X, layoutPages, resolve, type Options } from './layout';
-import { PRESETS } from './presets';
+import { createHandwriting } from '@/core/handwriting/cursive';
+import { MAX_LINES, MAX_PAGES, parseLines } from '@/core/handwriting/lines';
+import { buildRows, grid, layoutPages, scaleOf } from './layout';
+import { CELLS, DEFAULTS, resolve, SAMPLES, SIZES, type Options } from './options';
 
-const font = (path: string) =>
-  createShaper(readFileSync(`node_modules/@expo-google-fonts/${path}.ttf`));
-const SHAPERS = {
-  'playwrite-vn': font('playwrite-vn/400Regular/PlaywriteVN_400Regular'),
-  andika: font('andika/400Regular/Andika_400Regular'),
+const file = createRequire(import.meta.url).resolve(
+  '@expo-google-fonts/playwrite-vn/400Regular/PlaywriteVN_400Regular.ttf',
+);
+const font = createHandwriting(new Uint8Array(readFileSync(file)));
+
+const build = (options: Partial<Options>) => {
+  const settings = resolve({ ...DEFAULTS, ...options });
+  const lines = parseLines(options.text ?? DEFAULTS.text);
+  const rows = buildRows(lines, settings, font.shape);
+  return { settings, rows, ...layoutPages(rows, settings) };
 };
 
-const pagesFor = (patch: Partial<Options>) => {
-  const options = { ...DEFAULTS, ...patch };
-  const settings = resolve(options);
-  return { settings, pages: layoutPages(options, settings, SHAPERS['playwrite-vn']) };
-};
-
-const VIETNAMESE =
-  'aăâbcdđeêghiklmnoôơpqrstuưvxy0123456789' +
-  'áàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ';
-const ALL = VIETNAMESE + VIETNAMESE.toUpperCase();
-
-describe.each(Object.entries(SHAPERS))('font %s', (_, shaper) => {
-  it('đủ mọi chữ và dấu tiếng Việt', () => {
-    expect(shaper(ALL).missing).toEqual([]);
+describe('dòng tập viết', () => {
+  it('font viết được mọi mẫu có sẵn', () => {
+    expect(font.missing(SAMPLES.map((s) => s.text).join(' '))).toEqual([]);
   });
 
-  it('không chữ nào cao hoặc thấp quá phần dòng đã chừa', () => {
-    for (const char of ALL) {
-      const run = shaper(char);
-      expect(run.top, char).toBeLessThanOrEqual(ASCENT_X);
-      expect(run.bottom, char).toBeGreaterThanOrEqual(-DESCENT_X);
-    }
-  });
-});
-
-it('chữ dạng tổ hợp (NFD) cho cùng kết quả với dạng dựng sẵn', () => {
-  const shaper = SHAPERS['playwrite-vn'];
-  expect(shaper('ướt đẫm'.normalize('NFD'))).toEqual(shaper('ướt đẫm'.normalize('NFC')));
-});
-
-describe('layoutPages', () => {
-  it('không có chữ thì ra một trang vở trống', () => {
-    const { pages } = pagesFor({ text: '  \n ' });
-    expect(pages).toEqual([[]]);
+  it('mỗi mẫu có đúng số dòng chữ và dòng trống', () => {
+    const { rows } = build({ text: 'a\nb', rows: 3, blanks: 2 });
+    expect(rows.map((r) => (r.at.length ? r.text : `(${r.text})`))).toEqual([
+      'a', 'a', 'a', '(a)', '(a)', 'b', 'b', 'b', '(b)', '(b)',
+    ]);
   });
 
-  it('mọi cỡ, mọi kiểu lặp: chữ không tràn dòng, dòng không tràn trang', () => {
-    const text = `${PRESETS.map((preset) => preset.text).join('\n')}\n${'n'.repeat(150)}`;
-    for (const cell of [2, 2.5, 4, 8]) {
-      for (const size of [1, 2, 3]) {
-        for (const repeat of ['fill', 'once', 'fade'] as const) {
-          const { settings, pages } = pagesFor({ text, cell, size, repeat, page: 'a5' });
-          const label = `${cell} ${size} ${repeat}`;
-          for (const rows of pages) {
-            expect(rows.length, label).toBeLessThanOrEqual(settings.rowsPerPage);
-            for (const item of rows.flat()) {
-              expect(item.x + item.width, label).toBeLessThanOrEqual(settings.lineWidth + 1e-6);
-            }
+  it('lặp chữ cho đầy dòng, mỗi chữ bắt đầu đúng đường ô', () => {
+    const { rows, settings } = build({ text: 'a', blanks: 0 });
+    const [row] = rows;
+    expect(row!.at.length).toBeGreaterThan(5);
+    for (const x of row!.at) expect(x % settings.cell).toBe(0);
+    expect(build({ text: 'a', repeat: false }).rows[0]!.at).toHaveLength(1);
+  });
+
+  it('dòng nào cũng có mẫu đậm; câu chỉ vừa một lần thì các dòng sau để tô', () => {
+    const models = (options: Partial<Options>) =>
+      build({ blanks: 0, rows: 3, ...options }).rows.map((r) => r.model);
+    expect(models({ text: 'a' })).toEqual([true, true, true]);
+    expect(models({ text: 'Uống nước nhớ' })).toEqual([true, false, false]);
+    expect(models({ text: 'a', repeat: false })).toEqual([true, false, false]);
+    expect(models({ text: 'a', boldFirst: false })).toEqual([false, false, false]);
+  });
+
+  it('chữ cao hoặc có nét xuống thì dòng cao hơn', () => {
+    const cells = (text: string) => build({ text }).rows[0]!;
+    expect(cells('a')).toMatchObject({ cells: 3, baseline: 3 });
+    expect(cells('B')).toMatchObject({ cells: 6, baseline: 6 });
+    expect(cells('g')).toMatchObject({ cells: 6, baseline: 3 });
+  });
+
+  it('mọi cỡ chữ và cỡ ô: không tràn ngang, không tràn trang, nét không lấn dòng khác', () => {
+    const text = [
+      ...SAMPLES.map((s) => s.text),
+      'Nghiêng nghiêng Ẫ Ỗ Ỵ g y ' + 'Công cha như núi Thái Sơn '.repeat(6),
+      'khuỷuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu',
+    ].join('\n');
+    for (const size of SIZES) {
+      for (const cell of CELLS) {
+        const label = `${size} ô × ${cell} mm`;
+        const { rows, pages, settings } = build({ text, size, cell, rows: 1, blanks: 0 });
+        const area = grid(settings);
+        expect(area.header + area.height, label).toBeLessThanOrEqual(277);
+        expect(area.width, label).toBeLessThanOrEqual(190);
+        for (const row of rows) {
+          const shape = font.shape(row.text);
+          const width = (shape.maxX - shape.minX) * scaleOf(settings);
+          for (const x of row.at) {
+            expect(x + width, `${label} ${row.text}`).toBeLessThanOrEqual(area.width);
           }
+          // Nét được lấn tối đa 0,25 ô sang phần liền kề.
+          expect(shape.rise * size, `${label} ${row.text}`).toBeLessThanOrEqual(row.baseline + 0.25);
+          expect(shape.drop * size, `${label} ${row.text}`).toBeLessThanOrEqual(
+            row.cells - row.baseline + 0.25,
+          );
+        }
+        for (const page of pages) {
+          const used = page.reduce((sum, row) => sum + row.cells, 0);
+          expect(used, label).toBeLessThanOrEqual(area.rows);
         }
       }
     }
   });
 
-  it('câu dài xuống dòng, không mất từ', () => {
-    const text = 'Công cha như núi Thái Sơn, nghĩa mẹ như nước trong nguồn chảy ra.';
-    const { pages } = pagesFor({ text, repeat: 'once', rowsPerSample: 1, cell: 4 });
-    const rows = pages.flat().filter((row) => row.length);
-    expect(rows.length).toBeGreaterThan(1);
-    expect(rows.map((row) => row[0]!.text).join(' ')).toBe(text);
+  it('giới hạn số trang và báo số dòng bị bỏ', () => {
+    const { rows, pages, dropped } = build({
+      text: 'B\n'.repeat(MAX_LINES),
+      size: 3,
+      cell: 8,
+      rows: 10,
+    });
+    expect(pages).toHaveLength(MAX_PAGES);
+    expect(pages.flat().length + dropped).toBe(rows.length);
   });
 
-  it('lặp đầy dòng, chữ mẫu đầu dòng đậm, dòng trống theo sau', () => {
-    const { pages } = pagesFor({ text: 'a', rowsPerSample: 2, blankRows: 1 });
-    const [first, second, third] = pages[0]!;
-    expect(first!.length).toBeGreaterThan(3);
-    expect(first!.map((item) => item.model)).toEqual(first!.map((_, i) => i === 0));
-    expect(second).toHaveLength(first!.length);
-    expect(third).toEqual([]);
+  it('nội dung trống hoặc toàn ký tự lạ thì không có trang', () => {
+    expect(build({ text: '' }).pages).toEqual([]);
+    expect(build({ text: '汉字' }).pages).toEqual([]);
   });
 
-  it('mờ dần: độ đậm giảm, không về 0', () => {
-    const { pages } = pagesFor({ text: 'a', repeat: 'fade' });
-    const alphas = pages[0]![0]!.slice(1).map((item) => item.opacity);
-    expect(alphas).toEqual([...alphas].sort((a, b) => b - a));
-    expect(alphas.at(-1)).toBeGreaterThan(0);
-  });
-
-  it('giá trị đã lưu bị hỏng thì về hợp lệ', () => {
-    const broken = {
+  it('tùy chọn đã lưu sai được đưa về giá trị hợp lệ', () => {
+    const settings = resolve({
       ...DEFAULTS,
+      size: 9,
       cell: 0,
-      size: -4,
-      rowsPerSample: NaN,
-      color: 'x',
-      font: 'x',
-      text: null,
-    } as unknown as Options;
-    const settings = resolve(broken);
-    expect(settings.cell).toBe(DEFAULTS.cell);
-    expect(settings.rowsPerPage).toBeGreaterThan(0);
-    expect(() => layoutPages(broken, settings, SHAPERS.andika)).not.toThrow();
+      paper: 'x' as never,
+      style: 'x' as never,
+      color: 'x' as never,
+      fade: 500,
+      rows: -1,
+      blanks: NaN,
+      title: '   ',
+    });
+    expect(settings).toMatchObject({
+      size: 2,
+      cell: 5,
+      paper: 'o-ly',
+      style: 'mo',
+      fade: 90,
+      rows: 1,
+      blanks: 1,
+      title: 'Luyện viết chữ',
+    });
   });
 });

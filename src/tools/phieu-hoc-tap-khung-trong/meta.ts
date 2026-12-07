@@ -13,6 +13,22 @@ const meta: ToolMeta = {
   keywords: ['sơ đồ tư duy', 'mindmap', 'venn', 'kwl', 'đọc sách', 'bảng so sánh'],
   phase: 2,
   access: 'pro',
+  guide: [
+    'Chọn một trong bảy mẫu khung.',
+    'Sửa tiêu đề từng ô, mỗi dòng một ô.',
+    'Nhập tiêu đề phiếu và số bản cần in.',
+    'Bấm “In ngay” (khổ A4, tỉ lệ 100%) hoặc “Tải PDF”.',
+  ],
+  faq: [
+    {
+      question: 'Tiêu đề dài thì sao?',
+      answer: 'Chữ tự xuống dòng và thu nhỏ cho nằm gọn trong ô.',
+    },
+    {
+      question: 'Bảng so sánh thêm cột thế nào?',
+      answer: 'Ở dòng đầu, viết tên các cột cách nhau dấu gạch đứng |, tối đa 5 cột.',
+    },
+  ],
 };
 
 export default meta;

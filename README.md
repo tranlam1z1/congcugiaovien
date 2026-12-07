@@ -50,12 +50,35 @@ Phần dùng chung:
 - `A4Page`, `SheetHeader`, `AnswerKeyPage`, `paginate()`, `packByHeight()`: dựng trang. Nội dung tràn
   trang bị cắt, công cụ phải tự chia trang.
 
-- `AnswerPages` cho trang đáp án; `splitSyllable()` tách âm đầu và vần.
-- `ToolLayout paper={...}` cho khổ khác A4; `useClassStore()` và `ClassListPanel` cho danh sách
+- `AnswerPages` cho trang đáp án dạng chữ, `AnswerGrids` cho đáp án dạng hình (4 phiếu/trang);
+  `splitSyllable()` tách âm đầu và vần.
+- `ToolLayout paper={...}` cho khổ khác A4, `editor={...}` cho phần sửa nội dung trên bản xem trước; `useClassStore()` và `ClassListPanel` cho danh sách
   lớp dùng chung (IndexedDB); `ImageField` cho logo; `usePresenting()` cho phím khi trình chiếu.
+
+Công cụ tập viết dùng chung [src/core/handwriting/](src/core/handwriting/): dựng chữ nối nét từ font
+(`cursive.ts`, `useHandwriting()`), ngắt dòng và giới hạn trang (`lines.ts`), màu và cỡ nét
+(`style.ts`). Chữ in tiếng Anh trên giấy 4 dòng tự vẽ ở
+[printFont.ts](src/tools/tap-viet-tieng-anh/printFont.ts).
+
+Công cụ trình chiếu dùng chung [src/core/present/](src/core/present/): phím và bút trình chiếu,
+đồng hồ đếm ngược, âm thanh, đọc to. Gói từ vựng và hình minh họa ở
+[src/core/vocab/](src/core/vocab/); gói nhiều file thành zip bằng [zip.ts](src/core/zip.ts).
 
 Công cụ không in (vd `tinh-diem-xep-loai`) đặt `mode: 'screen'` và tự dựng giao diện, không dùng
 `ToolLayout`.
+
+Phần dùng chung thêm từ giai đoạn 2:
+
+- [BlockPages.tsx](src/core/print/BlockPages.tsx): ghép phiếu từ các khối cao cố định, tự sang trang.
+- [wrap.ts](src/core/print/wrap.ts) và [FitLine.tsx](src/core/print/FitLine.tsx): ngắt dòng, co chữ cho
+  vừa khung (PDF không cắt chữ tràn).
+- [options.ts](src/core/options.ts): ép tùy chọn đã lưu về hợp lệ.
+- [src/core/art/](src/core/art/): tranh tô màu tự vẽ, chia vùng.
+- [docx.ts](src/core/export/docx.ts): xuất Word tối giản; [pdfRender.ts](src/core/pdfRender.ts): vẽ
+  trang PDF.
+
+Công cụ giai đoạn 2 chưa có unit test; [giai-doan-2.spec.ts](e2e/giai-doan-2.spec.ts) kiểm chung
+tràn trang, tràn chữ, PDF và lỗi console.
 
 [PrintDemo.tsx](src/app/dev/PrintDemo.tsx) thử thêm A4 ngang, SVG theo mm và toàn màn hình.
 
@@ -74,7 +97,8 @@ trong PDF: vẽ bằng viền hoặc SVG.
 
 ## Chưa làm
 
-50 công cụ còn lại (đã xong `tap-viet-chu`, `phieu-toan`, `phieu-tieng-viet`, `tinh-diem-xep-loai`, `giay-o-ly`,
-`chia-nhom`, `tao-ma-qr`, `o-chu-tim-tu`, `cong-cu-tren-lop`, `nhan-xet-hoc-sinh`), tài khoản và quản trị (PRD mục 6–7), PWA offline, font tập viết HP001,
-xuất Word. Email liên hệ để trống trong
+Giai đoạn 1 và 2 đã có đủ 37 công cụ (PRD mục 8). Còn 23 công cụ của giai đoạn 3–4, tài khoản, gói,
+thanh toán và quản trị (PRD mục 6–7), PWA offline, font tập viết HP001 (`tap-viet-chu` đang dùng
+Playwrite VN, đổi ở [cursive.ts](src/core/handwriting/cursive.ts)). `tron-de-trac-nghiem` chưa nhập
+được file .docx (phần mở rộng của PRD). Email liên hệ để trống trong
 [src/core/site.ts](src/core/site.ts) nên form Góp ý chưa bật.

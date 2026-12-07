@@ -1,121 +1,165 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { readSheet } from 'read-excel-file/node';
 import {
   downloadFile,
   expectNoSideScroll,
-  findOverflow,
   openGroup,
-  printFonts,
+  pageCount,
+  printPdf,
   readPdf,
   squash,
 } from './helpers';
 
-const NAMES = ['Nguyễn Minh An', 'Trần Bảo Ngọc', 'Lê Văn Bình', 'Phạm Thu Hà'];
+const NAMES = ['Nguyễn Minh An', 'Trần Bảo Ngọc', 'Phạm Đức Quý'];
 
-const list = (page: Page) => page.getByRole('textbox', { name: /Học sinh \(mỗi dòng một em\)/ });
-const comment = (page: Page, name: string) =>
-  page.getByRole('textbox', { name: `Nhận xét của ${name}`, exact: true });
-
-async function fill(page: Page, names = NAMES) {
+async function open(page: Page, names = NAMES) {
   await page.goto('/nhan-xet-hoc-sinh');
-  await expect(list(page)).toBeVisible();
-  await list(page).fill(names.join('\n'));
-  await expect(comment(page, names[0]!)).toBeVisible();
+  await page.getByRole('textbox', { name: /^Học sinh/ }).fill(names.join('\n'));
+  await expect(page.getByText(/^[1-9]\d* trang A4$/)).toBeVisible();
 }
 
-test('chưa có danh sách thì nhắc nhập và khoá nút in', async ({ page }) => {
-  await page.goto('/nhan-xet-hoc-sinh');
-  await expect(page.getByText('Chưa có học sinh.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'In ngay' })).toBeDisabled();
-});
+const comment = (page: Page, name: string) =>
+  page.getByRole('textbox', { name: `Nhận xét cho ${name}`, exact: true });
+const row = (page: Page, name: string) =>
+  page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
+const select = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true });
 
-test('mức chung, mức riêng, xưng hô; viết lại giữ mức', async ({ page }) => {
-  await fill(page);
-  await expect(comment(page, 'Nguyễn Minh An')).toHaveValue(/^Em /);
+/** Bản in theo sau ô nhập một nhịp: đợi lời nhận xét em đầu khớp rồi mới đo. */
+async function printedMatches(page: Page, name: string) {
+  const text = await comment(page, name).inputValue();
+  // Năm ô đầu là dòng tiêu đề, ô thứ mười là lời nhận xét của em đầu.
+  await expect(page.locator('.a4-page [data-cell]').nth(9)).toHaveText(text.trim(), {
+    useInnerText: false,
+  });
+}
+
+/** Ô trong bảng in bị cắt chữ. */
+const clipped = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.a4-page [data-cell]')]
+      .filter((cell) => cell.scrollHeight > cell.clientHeight + 1)
+      .map((cell) => cell.textContent!.slice(0, 40)),
+  );
+
+test('chọn mức, sửa tay, viết lại; bản in đi theo', async ({ page }) => {
+  await open(page);
+  await expect(comment(page, 'Nguyễn Minh An')).toHaveValue(/^Em|Em /);
+  const first = await comment(page, 'Nguyễn Minh An').inputValue();
+
+  await page.getByRole('button', { name: 'Viết lại cho Nguyễn Minh An' }).click();
+  await expect(comment(page, 'Nguyễn Minh An')).not.toHaveValue(first);
+
+  await row(page, 'Trần Bảo Ngọc').getByRole('combobox', { name: 'Học tập' }).selectOption('chua');
+  await expect(page.locator('.a4-page [data-table]')).toContainText('Chưa hoàn thành');
+
+  await comment(page, 'Phạm Đức Quý').fill('Quý tiến bộ rõ rệt.');
+  await expect(row(page, 'Phạm Đức Quý')).toContainText('đã sửa tay');
+  await expect(page.locator('.a4-page [data-table]')).toContainText('Quý tiến bộ rõ rệt.');
+
+  // Đổi xưng hô không ghi đè lời đã sửa tay.
   await openGroup(page, 'Cách viết');
-  await page.getByRole('combobox', { name: 'Xưng hô' }).selectOption('ten');
-  await expect(comment(page, 'Nguyễn Minh An')).toHaveValue(/^An /);
+  await select(page, 'Xưng hô').selectOption('con');
+  await expect(comment(page, 'Nguyễn Minh An')).toHaveValue(/Con|con/);
+  await expect(comment(page, 'Phạm Đức Quý')).toHaveValue('Quý tiến bộ rõ rệt.');
 
-  const learning = page.getByRole('combobox', { name: 'Học tập của Trần Bảo Ngọc' });
-  await learning.selectOption('htt');
-  const before = await comment(page, 'Trần Bảo Ngọc').inputValue();
-  await page.getByRole('button', { name: 'Viết lại nhận xét của Trần Bảo Ngọc' }).click();
-  await expect(comment(page, 'Trần Bảo Ngọc')).not.toHaveValue(before);
-  await expect(learning).toHaveValue('htt');
+  // Từ chối thì giữ lời đã sửa, đồng ý thì viết lại.
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Viết lại cho Phạm Đức Quý' }).click();
+  await expect(comment(page, 'Phạm Đức Quý')).toHaveValue('Quý tiến bộ rõ rệt.');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Viết lại tất cả' }).click();
+  await expect(comment(page, 'Phạm Đức Quý')).not.toHaveValue('Quý tiến bộ rõ rệt.');
 
-  // Đổi mức chung không đè mức riêng.
-  await page.getByRole('combobox', { name: 'Học tập (mức chung cả lớp)' }).selectOption('cht');
-  await expect(learning).toHaveValue('htt');
-  await expect(page.getByRole('combobox', { name: 'Học tập của Lê Văn Bình' })).toHaveValue('cht');
-  await expect(page.locator('.a4-page')).toContainText('HTT');
-  await expect(page.locator('.a4-page')).toContainText('CHT');
-});
-
-test('sửa tay được nhớ sau khi tải lại, in đúng; xoá hết', async ({ page }) => {
-  await fill(page);
-  await comment(page, 'Lê Văn Bình').fill('Em rất tiến bộ trong học kỳ này.');
   await page.reload();
-  await expect(comment(page, 'Lê Văn Bình')).toHaveValue('Em rất tiến bộ trong học kỳ này.');
-  await expect(page.locator('.a4-page')).toContainText('Em rất tiến bộ trong học kỳ này.');
-
+  await expect(
+    row(page, 'Trần Bảo Ngọc').getByRole('combobox', { name: 'Học tập' }),
+  ).toHaveValue('chua');
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Xoá hết' }).click();
-  await expect(comment(page, 'Lê Văn Bình')).not.toHaveValue('Em rất tiến bộ trong học kỳ này.');
+  await expect(
+    row(page, 'Trần Bảo Ngọc').getByRole('combobox', { name: 'Học tập' }),
+  ).toHaveValue('tot');
+  await expect(page.getByRole('button', { name: 'Xoá hết' })).toBeDisabled();
 });
 
-test('chép tất cả, tải CSV, tải PDF tiếng Việt đúng dấu', async ({ page, context }) => {
+test('chép, CSV, Excel và PDF cùng nội dung; không gửi tên ra ngoài', async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await fill(page);
-  await page.getByRole('button', { name: 'Chép tất cả' }).click();
-  await expect(page.getByText('Đã chép.')).toBeVisible();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied.split('\n')).toHaveLength(NAMES.length);
-  expect(copied.split('\n')[0]!.split('\t')[0]).toBe('Nguyễn Minh An');
-
-  const csv = await downloadFile(page, 'Tải CSV (mở bằng Excel)');
-  expect(csv.name).toBe('nhan-xet-hoc-sinh-lop-cua-toi.csv');
-  const text = csv.data.toString('utf8');
-  expect(text.startsWith('﻿"STT","Họ và tên"')).toBe(true);
-  expect(text).toContain('"1","Nguyễn Minh An","Hoàn thành","Đạt",');
-
-  const pdf = await readPdf((await downloadFile(page, 'Tải PDF')).data);
-  const all = pdf.map((p) => p.text).join('');
-  for (const name of NAMES) expect(all).toContain(squash(name));
-});
-
-test('không ô nào tràn trang, với mọi font', async ({ page }) => {
-  test.setTimeout(180_000);
+  const requests: string[] = [];
+  page.on('request', (request) =>
+    requests.push(`${request.method()} ${decodeURIComponent(request.url())} ${request.postData() ?? ''}`),
+  );
   const errors: string[] = [];
-  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-  const many = Array.from({ length: 40 }, (_, i) => `Nguyễn Thị Phương Thương Hoài ${i + 1}`);
-  await fill(page, many);
-  const longText =
-    'Em chăm chỉ, tích cực phát biểu xây dựng bài, tiếp thu bài nhanh, hoàn thành tốt các nhiệm vụ học tập. Đọc to, rõ ràng, lưu loát; viết đúng chính tả, chữ đẹp. Em lễ phép, đoàn kết, biết giúp đỡ bạn bè. Tiếp tục phát huy nhé! Cô mong em luôn vui vẻ.';
-  const notes = Object.fromEntries(many.slice(0, 10).map((name) => [name, { text: longText }]));
-  const problems: string[] = [];
-  for (const [font, family] of await printFonts(page)) {
-    const found = await findOverflow(
-      page,
-      'kcc:tool:nhan-xet-hoc-sinh',
-      {
-        font,
-        notes,
-        title: 'Nhận xét cuối học kỳ I năm học 2026–2027 lớp 3A trường tiểu học',
-        school: 'Trường Tiểu học Nguyễn Thị Minh Khai',
-      },
-      family,
-    );
-    problems.push(...found.map((p) => `${font}: ${p}`));
+  page.on('pageerror', (error) => errors.push(error.message));
+  await open(page);
+  const text = await comment(page, 'Trần Bảo Ngọc').inputValue();
+
+  await page.getByRole('button', { name: 'Chép tất cả' }).click();
+  await expect(page.getByText('Đã chép 4 dòng').or(page.getByText('Đã chép 3 dòng'))).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(`Trần Bảo Ngọc\tHoàn thành tốt\tTốt\t${text}`);
+
+  const csv = await downloadFile(page, 'Tải CSV');
+  expect(csv.name).toBe('nhan-xet-hoc-sinh-lop-cua-toi.csv');
+  expect(csv.data.toString('utf8')).toContain(`"Trần Bảo Ngọc","Hoàn thành tốt","Tốt","${text}"`);
+
+  const wait = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tải Excel' }).click();
+  const download = await wait;
+  expect(download.suggestedFilename()).toBe('nhan-xet-hoc-sinh-lop-cua-toi.xlsx');
+  const rows = await readSheet(await readFile(await download.path()));
+  expect(rows).toHaveLength(NAMES.length + 1);
+  expect(rows[2]).toEqual([expect.anything(), 'Trần Bảo Ngọc', 'Hoàn thành tốt', 'Tốt', text]);
+
+  for (const data of [await printPdf(page), (await downloadFile(page, 'Tải PDF')).data]) {
+    const pages = await readPdf(data);
+    expect(pages).toHaveLength(await pageCount(page));
+    const all = pages.map((p) => p.text).join('');
+    for (const name of NAMES) expect(all).toContain(squash(name));
+    expect(all).toContain(squash('Bản nháp'));
   }
-  expect(problems).toEqual([]);
+  expect(requests.filter((r) => NAMES.some((name) => r.includes(name)))).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test('điện thoại 375px không tràn ngang', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 740 });
+test('lớp đông, tên dài, mọi trọng tâm: không ô nào bị cắt chữ', async ({ page }) => {
+  test.setTimeout(120_000);
+  const names = Array.from(
+    { length: 45 },
+    (_, i) => `Nguyễn Hoàng Bảo Ngọc Phương Quỳnh ${i + 1}`,
+  );
+  await open(page, names);
+  await openGroup(page, 'Cách viết');
+  await select(page, 'Mức học tập mặc định cho cả lớp').selectOption('chua');
+  for (const focus of ['chung', 'toan', 'tieng-viet', 'tieng-anh', 'khac']) {
+    await select(page, 'Trọng tâm').selectOption(focus);
+    if (focus === 'khac') await page.getByRole('textbox', { name: 'Tên môn' }).fill('Tự nhiên và Xã hội');
+    await printedMatches(page, names[0]!);
+    await expect.poll(() => clipped(page), { message: focus }).toEqual([]);
+  }
+  await comment(page, names[0]!).fill(`${'Nghiêng ngả MMMM WWWW '.repeat(27)}`.slice(0, 600));
+  await printedMatches(page, names[0]!);
+  await expect.poll(() => clipped(page), { message: 'lời dài' }).toEqual([]);
+  // Chữ rộng nhất, viết liền không có chỗ ngắt.
+  await comment(page, names[0]!).fill('W'.repeat(600));
+  await printedMatches(page, names[0]!);
+  expect(await clipped(page)).toEqual([]);
+  await expect(page.locator('.a4-page [data-cell]')).toHaveCount(
+    5 * (names.length + (await page.locator('.a4-page').count())),
+  );
+  const pages = await readPdf((await downloadFile(page, 'Tải PDF')).data);
+  expect(pages).toHaveLength(await pageCount(page));
+});
+
+test('chưa có lớp thì khoá in; 375px không tràn ngang', async ({ page }) => {
   await page.goto('/nhan-xet-hoc-sinh');
-  await page.getByRole('button', { name: 'Tùy chọn' }).click();
-  await list(page).fill(NAMES.join('\n'));
-  await page.getByRole('button', { name: 'Xong' }).click();
+  await expect(page.getByText('Chưa có học sinh.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'In ngay' })).toBeDisabled();
+  await page.getByRole('textbox', { name: /^Học sinh/ }).fill(NAMES.join('\n'));
+  await page.setViewportSize({ width: 375, height: 740 });
   await expect(comment(page, NAMES[0]!)).toBeVisible();
   await expectNoSideScroll(page);
 });
