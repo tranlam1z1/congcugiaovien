@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { dotsPath, outlinePath, type Handwriting } from '@/core/handwriting/cursive';
+import { oliBlocks } from '@/core/handwriting/oli';
 import { pens } from '@/core/handwriting/style';
 import { A4Page } from '@/core/print/A4Page';
 import { SheetHeader } from '@/core/print/SheetHeader';
 import { grid, MARGIN_MM, scaleOf, type Row } from './layout';
-import type { Settings } from './options';
+import { blockOf, type Settings } from './options';
 
 const GRID_COLOR = '#93b4d8';
 const GUIDE_COLOR = '#4a74a8';
@@ -102,6 +103,8 @@ export function WritingPage({
   const area = grid(settings);
   const { cell, paper, guides } = settings;
   const xHeight = settings.size * cell;
+  const block = blockOf(paper);
+  const oli = block && oliBlocks(block, cell, area.columns, area.rows);
 
   const across = Array.from(
     { length: area.rows + 1 },
@@ -139,7 +142,11 @@ export function WritingPage({
         role="img"
         aria-label={`Dòng tập viết: ${[...new Set(rows.map((row) => row.text))].join(', ')}`}
       >
-        {paper !== 'trang' && (
+        {oli &&
+          oli.transforms.map((transform) => (
+            <path key={transform} data-grid transform={transform} d={oli.d} fill={GRID_COLOR} />
+          ))}
+        {!oli && paper !== 'trang' && (
           <path
             data-grid
             d={paper === 'o-ly' ? across + down : across}

@@ -1,0 +1,31 @@
+/**
+ * Ô li 4 và ô li 5: nét của ký tự `j` (lưới đầy đủ) trong font XTT-OLI4, XTT-OLI5
+ * của tác giả Xa Trục Thảo (thư mục `font/`). Bản -CANVA cho cùng một hình.
+ * Chép sẵn đường nét để không phải tải font khi dựng trang.
+ */
+
+/** Cạnh một ô li tính theo đơn vị font. */
+const UNIT = 200;
+
+const BLOCKS = {
+  4: { top: 400, d: 'M0 -400L0 400L800 400L800 -400ZM402 -2L402 -198L598 -198L598 -2ZM402 198L402 2L598 2L598 198ZM202 -2L202 -198L398 -198L398 -2ZM202 198L202 2L398 2L398 198ZM6 -2L6 -198L198 -198L198 -2ZM402 -202L402 -394L598 -394L598 -202ZM6 198L6 2L198 2L198 198ZM402 394L402 202L598 202L598 394ZM602 -2L602 -198L794 -198L794 -2ZM602 198L602 2L794 2L794 198ZM202 -202L202 -394L398 -394L398 -202ZM202 394L202 202L398 202L398 394ZM6 -202L6 -394L198 -394L198 -202ZM602 -202L602 -394L794 -394L794 -202ZM6 394L6 202L198 202L198 394ZM602 394L602 202L794 202L794 394Z' },
+  5: { top: 600, d: 'M0 -400L0 600L1000 600L1000 -400ZM202 198L202 2L398 2L398 198ZM202 398L202 202L398 202L398 398ZM402 -2L402 -198L598 -198L598 -2ZM402 198L402 2L598 2L598 198ZM402 398L402 202L598 202L598 398ZM202 -2L202 -198L398 -198L398 -2ZM602 -2L602 -198L798 -198L798 -2ZM602 198L602 2L798 2L798 198ZM602 398L602 202L798 202L798 398ZM6 -2L6 -198L198 -198L198 -2ZM202 594L202 402L398 402L398 594ZM402 -202L402 -394L598 -394L598 -202ZM6 198L6 2L198 2L198 198ZM6 398L6 202L198 202L198 398ZM402 594L402 402L598 402L598 594ZM602 -202L602 -394L798 -394L798 -202ZM602 594L602 402L798 402L798 594ZM202 -202L202 -394L398 -394L398 -202ZM802 -2L802 -198L994 -198L994 -2ZM802 198L802 2L994 2L994 198ZM802 398L802 202L994 202L994 398ZM6 594L6 402L198 402L198 594ZM6 -202L6 -394L198 -394L198 -202ZM802 -202L802 -394L994 -394L994 -202ZM802 594L802 402L994 402L994 594Z' },
+} as const;
+
+export type OliSize = keyof typeof BLOCKS;
+
+/** Các khối ô li phủ kín vùng `columns` × `rows` ô, mỗi ô cạnh `cell` mm. */
+export function oliBlocks(size: OliSize, cell: number, columns: number, rows: number) {
+  const { top, d } = BLOCKS[size];
+  const scale = cell / UNIT;
+  const side = size * cell;
+  const transforms = Array.from({ length: Math.floor(rows / size) }, (_, row) =>
+    Array.from(
+      { length: Math.floor(columns / size) },
+      (_, column) =>
+        // Trục y của font hướng lên nên lật lại.
+        `translate(${column * side} ${row * side + top * scale}) scale(${scale} ${-scale})`,
+    ),
+  ).flat();
+  return { d, transforms };
+}

@@ -87,6 +87,17 @@ describe('dòng tập viết', () => {
     }
   });
 
+  it('giấy ô li chỉ kẻ trọn khối, vẫn vừa trang', () => {
+    for (const [paper, block] of [['o-li-4', 4], ['o-li-5', 5]] as const) {
+      for (const cell of CELLS) {
+        const area = grid(resolve({ ...DEFAULTS, paper, cell }));
+        expect([area.columns % block, area.rows % block]).toEqual([0, 0]);
+        expect(area.width).toBeLessThanOrEqual(190);
+        expect(area.header + area.height).toBeLessThanOrEqual(277);
+      }
+    }
+  });
+
   it('giới hạn số trang và báo số dòng bị bỏ', () => {
     const { rows, pages, dropped } = build({
       text: 'B\n'.repeat(MAX_LINES),
