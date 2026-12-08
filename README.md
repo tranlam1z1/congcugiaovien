@@ -162,13 +162,23 @@ Khi bật `VITE_ENFORCE_ACCESS`, In/PDF còn chặn số phiếu khác nhau (Kh�
 logo trường; xuất Word/Excel/CSV cần gói Pro. Chỉ chặn ở trình duyệt.
 
 Lưu mẫu: người đăng nhập lưu tùy chọn công cụ (Free 10 mục, Pro 200); chạy lại lệnh ở bước 1 để thêm bảng
-`saved`. Công cụ quản lý lớp, giấy khen, bảng thi đua không có nút lưu. Chưa chia sẻ trong trường.
+`saved`. Công cụ quản lý lớp, giấy khen, bảng thi đua không có nút lưu.
 
 `/admin` kiểm quyền ở server theo `ADMIN_EMAILS`; nên bọc thêm Cloudflare Access (PRD mục 7).
 
+Thêm sau đợt song song (chạy lại lệnh ở bước 1 để thêm bảng):
+
+- `/dang-nhap`, `/bang-gia`, `/thanh-toan`; hồ sơ giáo viên (trường, cấp, môn).
+- `/admin`: tab Công cụ (ẩn/hiện, thứ tự, nhãn, từ khóa); tên gói, số đề, số mục lưu, tên site, email,
+  năm học, ngày lễ; lượt dùng, hoàn tiền, log webhook, xuất Excel, ghi chú góp ý, từ khóa tìm không ra, lỗi JS.
+- "Đã hoàn tiền" chỉ ghi sổ và trừ một kỳ Pro; tiền hoàn tay qua ngân hàng.
+- Turnstile: đặt cùng lúc secret `TURNSTILE_SECRET` và biến build `VITE_TURNSTILE_SITE_KEY`.
+- Gói Trường: quản lý tạo mã mời, tải logo ở `/truong`; giáo viên vào bằng `/truong?ma=...`; mẫu chia sẻ ở
+  mục "Mẫu đã lưu" của công cụ.
+
 ## Chưa làm
 
-Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Mục 6–7 còn: logo và thư viện chung của trường, mã mời, tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, email biên nhận và nhắc gia hạn, tách bundle theo quyền, 
+Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); tùy chọn còn thiếu so với PRD ghi ở `docs/audit/`. Mục 6–7 còn: tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, email biên nhận và nhắc gia hạn, tách bundle theo quyền, 
 xuất bản có phiên bản và gửi duyệt. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
 Playwrite VN). Email liên hệ ở
 [src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

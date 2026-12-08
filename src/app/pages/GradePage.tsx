@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
+import { useTools } from '@/app/landing/useTools';
 import { ToolSection } from '@/components/ToolCard';
 import { GRADES, GROUPS, SUBJECTS } from '@/core/catalog';
-import { toolsByGrade } from '@/core/registry';
 import type { Grade } from '@/core/types';
 
 export function GradePage({ grade }: { grade: Grade }) {
   const current = GRADES.find((g) => g.id === grade)!;
-  const tools = toolsByGrade(grade);
+  const tools = useTools().filter((t) => t.grades.includes(grade));
 
   // Tiểu học xếp theo môn chính; cấp 2–3 xếp theo nhóm việc (đề, quản lý lớp, PDF...).
   const sections =

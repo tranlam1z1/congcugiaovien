@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { SITE } from '@/core/site';
+import { useSite } from './landing/useTools';
 
 const COLUMNS = [
   {
@@ -22,17 +23,18 @@ const COLUMNS = [
 ];
 
 export function Footer() {
+  const site = useSite();
   const link = 'flex min-h-11 items-center hover:underline';
   return (
     <footer className="border-t border-line bg-surface">
       <div className="container-page flex flex-col gap-6 py-8">
         <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr]">
           <div className="flex max-w-md flex-col gap-2 sm:col-span-2 md:col-span-1">
-            <p className="text-lg font-bold">{SITE.name}</p>
+            <p className="text-lg font-bold">{site.name}</p>
             <p className="text-muted">{SITE.description}</p>
-            {SITE.contactEmail && (
-              <a href={`mailto:${SITE.contactEmail}`} className={link}>
-                {SITE.contactEmail}
+            {site.contactEmail && (
+              <a href={`mailto:${site.contactEmail}`} className={link}>
+                {site.contactEmail}
               </a>
             )}
           </div>
@@ -51,7 +53,7 @@ export function Footer() {
             </nav>
           ))}
         </div>
-        <p className="border-t border-line pt-4 text-muted">© 2026 {SITE.name}</p>
+        <p className="border-t border-line pt-4 text-muted">© 2026 {site.name}</p>
       </div>
     </footer>
   );

@@ -1,5 +1,6 @@
 // Gói Trường (PRD mục 7). Người quản lý chỉ thấy email và số lượt in, không thấy nội dung.
 import { SLUG, all, check, first, reply, run, today } from './http.js';
+import { PRIVATE_KEYS } from './saved.js';
 import { checkImage } from './library.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -8,8 +9,6 @@ const normalize = (email) => String(email ?? '').trim().toLowerCase();
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => CODE_CHARS[b % 32]).join('');
 const MAX_ITEMS = 200;
-// Giống saved.js: khoá chứa tên học sinh hoặc ảnh, bỏ dù trình duyệt có gửi lên.
-const PRIVATE_KEYS = ['students', 'logo', 'list', 'stars'];
 
 /** Gói Trường còn hạn của một email. */
 export const schoolOf = (db, email) =>

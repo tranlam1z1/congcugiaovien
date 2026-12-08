@@ -301,6 +301,7 @@ const ROUTES = {
 const EDITOR_PATHS = ['feedback', 'vocab', 'library', 'library/delete'].map((name) => `/api/admin/${name}`);
 const BODY_LIMITS = {
   '/api/school': 400_000, // logo trường
+  '/api/admin/config': 100_000, // ghi đè của mọi công cụ
   '/api/admin/library': 400_000,
   '/api/admin/vocab': 400_000,
   '/api/admin/backup': 13_000_000,

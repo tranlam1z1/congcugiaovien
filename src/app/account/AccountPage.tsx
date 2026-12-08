@@ -6,7 +6,7 @@ import { SavedList } from './SavedList';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 const date = (utc: string) => new Date(`${utc.replace(' ', 'T')}Z`).toLocaleDateString('vi-VN');
-const STATUS: Record<string, string> = { pending: 'Chờ thanh toán', paid: 'Đã thanh toán' };
+const STATUS: Record<string, string> = { pending: 'Chờ thanh toán', paid: 'Đã thanh toán', refunded: 'Hoàn tiền' };
 
 const LEVELS = [
   { value: '', label: 'Chưa chọn' },

@@ -1,11 +1,12 @@
 // Nội dung giáo viên bấm Lưu (PRD mục 7). Không nhận dữ liệu học sinh.
+import { readConfig } from './config.js';
 import { all, check, reply, run } from './http.js';
 
-// shortcut: số cố định, đưa vào config khi admin cần sửa. 200 là trần chống lạm dụng của Pro.
+// Free: admin ghi đè bằng savedFree. 200 là trần chống lạm dụng của Pro.
 const MAX_FREE = 10;
 const MAX_PRO = 200;
 /** Khoá chứa tên học sinh hoặc ảnh: bỏ dù trình duyệt có gửi lên. */
-const PRIVATE_KEYS = ['students', 'logo', 'list', 'stars'];
+export const PRIVATE_KEYS = ['students', 'logo', 'list', 'stars'];
 
 export async function listSaved({ env, user }) {
   const rows = await all(
@@ -23,7 +24,7 @@ export async function addSaved({ env, body, user }) {
   check(name, 400, 'Cần đặt tên.');
   check(data && typeof data === 'object' && !Array.isArray(data), 400, 'Dữ liệu không hợp lệ.');
   const clean = Object.fromEntries(Object.entries(data).filter(([key]) => !PRIVATE_KEYS.includes(key)));
-  const max = user.plan === 'pro' ? MAX_PRO : MAX_FREE;
+  const max = user.plan === 'pro' ? MAX_PRO : ((await readConfig(env.DB)).savedFree ?? MAX_FREE);
   // Đếm ngay trong câu chèn để hai lượt lưu cùng lúc không vượt giới hạn.
   const result = await run(
     env.DB,

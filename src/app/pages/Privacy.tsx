@@ -34,6 +34,8 @@ export function Privacy() {
             <li>Nếu bạn dùng thử Pro, mã băm email được giữ lại cả khi xoá tài khoản để mỗi email chỉ thử một lần.</li>
             <li>Nếu bạn dùng gói Trường, người quản lý trường xem được email và số lượt in của bạn.</li>
             <li>Trang đếm ẩn danh lượt mở, in và tải PDF theo công cụ và ngày.</li>
+            <li>Trang đếm ẩn danh từ khóa tìm không ra kết quả và lỗi chạy trang theo ngày.</li>
+            <li>Form góp ý có thể dùng Cloudflare Turnstile để chặn gửi tự động.</li>
           </>
         ) : (
           <li>Trang không dùng cookie quảng cáo và hiện chưa gắn công cụ phân tích truy cập.</li>

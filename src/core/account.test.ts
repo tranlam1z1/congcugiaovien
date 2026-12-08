@@ -25,3 +25,9 @@ test('giới hạn tùy chọn theo gói', () => {
   expect(overLimit('free', 'tao-ma-qr', { logo: 'data:x' })).toBeNull();
   expect(overLimit('pro', 'phieu-toan', { copies: 60, students: 'An', logo: 'x' })).toBeNull();
 });
+
+test('dùng số đề và tên gói admin đặt', () => {
+  expect(overLimit('guest', 'phieu-toan', { copies: 2 }, { copiesGuest: 2 })).toBeNull();
+  expect(overLimit('free', 'phieu-toan', { copies: 3 }, { copiesFree: 2 })).toContain('tối đa 2');
+  expect(blocked('free', 'pro', { pro: 'Vàng' })).toContain('gói Vàng');
+});

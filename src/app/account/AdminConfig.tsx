@@ -88,9 +88,6 @@ export function Settings() {
             />
           ))}
         </div>
-        <p className="text-muted">
-          Số đề và số mục lưu mới được ghi lại, chưa áp dụng khi in và khi lưu.
-        </p>
       </fieldset>
       <fieldset className="flex flex-col gap-3">
         <legend className="font-semibold">Thông tin site</legend>

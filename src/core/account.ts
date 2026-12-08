@@ -1,6 +1,7 @@
 /** Tài khoản và quyền theo gói ở phía trình duyệt (PRD mục 7). */
 import { useEffect } from 'react';
 import { ACCOUNTS, ENFORCE_ACCESS } from './access';
+import type { SiteConfig } from './registryConfig';
 import { useLocalState } from './storage/useLocalState';
 import { shownOptions } from './storage/useToolOptions';
 import { parseStudentList } from './studentList';
@@ -77,18 +78,23 @@ export const planOf = (me: Me): Plan => me.user?.plan ?? 'guest';
 const RANK = { guest: 0, free: 1, pro: 2 };
 
 /** Câu báo khi gói không mở được công cụ, `null` là được dùng. */
-export function blocked(plan: Plan, level: Access): string | null {
+export function blocked(plan: Plan, level: Access, names?: SiteConfig['planNames']): string | null {
   if (RANK[plan] >= RANK[level]) return null;
   return level === 'pro'
-    ? 'Công cụ này thuộc gói Pro. Vào mục Tài khoản để nâng cấp.'
+    ? `Công cụ này thuộc gói ${names?.pro || 'Pro'}. Vào mục Tài khoản để nâng cấp.`
     : 'Đăng nhập (miễn phí) để in và tải PDF công cụ này.';
 }
 
-// shortcut: số cố định theo bảng PRD mục 7, đưa vào Config khi admin cần sửa.
+// Mặc định theo bảng PRD mục 7; admin ghi đè bằng copiesGuest, copiesFree.
 const MAX_COPIES = { guest: 1, free: 3 };
 
 /** Câu báo khi tùy chọn vượt gói (số phiếu, tên học sinh, logo trường), `null` là được in. */
-export function overLimit(plan: Plan, slug: string, options: object = {}): string | null {
+export function overLimit(
+  plan: Plan,
+  slug: string,
+  options: object = {},
+  config: Partial<SiteConfig> = {},
+): string | null {
   if (plan === 'pro') return null;
   const { students, logo, copies, codes } = options as Record<string, unknown>;
   if (typeof students === 'string' && parseStudentList(students).length) {
@@ -99,7 +105,7 @@ export function overLimit(plan: Plan, slug: string, options: object = {}): strin
     return 'Logo trường trên phiếu thuộc gói Pro. Bỏ ảnh để in, hoặc nâng cấp.';
   }
   // Số thẻ bingo (`cards`) được miễn: một lớp chơi cần nhiều thẻ.
-  const max = MAX_COPIES[plan];
+  const max = (plan === 'guest' ? config.copiesGuest : config.copiesFree) ?? MAX_COPIES[plan];
   if ([copies, codes].some((n) => typeof n === 'number' && n > max)) {
     return `Gói của bạn in tối đa ${max} phiếu khác nhau mỗi lượt. Giảm số lượng, hoặc nâng cấp.`;
   }
@@ -132,9 +138,10 @@ export async function takeTurn(me: Me, tool: ToolMeta): Promise<string | null> {
   if (me.school) api('usage', {}).catch(() => {});
   if (!ENFORCE_ACCESS) return null;
   const plan = planOf(me);
+  const config: SiteConfig = me.config;
   const reason =
-    blocked(plan, me.config.access[tool.slug] ?? tool.access) ??
-    overLimit(plan, tool.slug, shownOptions.get(tool.slug));
+    blocked(plan, config.access[tool.slug] ?? tool.access, config.planNames) ??
+    overLimit(plan, tool.slug, shownOptions.get(tool.slug), config);
   if (reason) return reason;
   if (plan === 'guest') {
     return takeGuestTurn(me.config.limitGuest)

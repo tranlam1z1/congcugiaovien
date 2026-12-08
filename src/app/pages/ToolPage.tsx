@@ -1,5 +1,6 @@
 import { Component, memo, Suspense, useEffect, type ReactNode } from 'react';
 import { useParams } from 'react-router';
+import { useTools } from '@/app/landing/useTools';
 import { PinButton } from '@/components/PinButton';
 import { ToolGrid } from '@/components/ToolCard';
 import { track } from '@/core/account';
@@ -17,6 +18,7 @@ export function ToolPage() {
 function ToolView({ tool }: { tool: ToolMeta }) {
   const Tool = getToolComponent(tool.slug);
   const [, record] = useRecent();
+  const tools = useTools();
 
   useEffect(() => record(tool.slug), [tool.slug, record]);
   useEffect(() => track(tool.slug, 'open'), [tool.slug]);
@@ -68,7 +70,7 @@ function ToolView({ tool }: { tool: ToolMeta }) {
 
       <section className="flex flex-col gap-4">
         <h2 className="heading-2">Công cụ liên quan</h2>
-        <ToolGrid tools={relatedTools(tool)} />
+        <ToolGrid tools={relatedTools(tool, 4, tools)} />
       </section>
     </div>
   );

@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { SearchBox } from '@/components/SearchBox';
 import { GRADES, GROUPS } from '@/core/catalog';
 import { ACCOUNTS } from '@/core/access';
-import { SITE } from '@/core/site';
+import { useSite } from './landing/useTools';
 
 function Menu({ label, children }: { label: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -93,6 +93,7 @@ const SECTIONS = [
 
 export function Header() {
   const { pathname } = useLocation();
+  const site = useSite();
   return (
     <header className="border-b border-line bg-surface">
       <div className="container-page relative flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -100,7 +101,7 @@ export function Header() {
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
             <NotebookPen aria-hidden className="size-5" />
           </span>
-          <span className="max-sm:sr-only">{SITE.name}</span>
+          <span className="max-sm:sr-only">{site.name}</span>
         </Link>
         {pathname === '/' && (
           <nav aria-label="Trên trang này" className="mx-auto hidden lg:block">

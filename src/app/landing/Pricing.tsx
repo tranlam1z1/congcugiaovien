@@ -1,3 +1,4 @@
+import { ACCOUNTS } from '@/core/access';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -100,10 +101,12 @@ export function Pricing() {
       <div className="container-page flex flex-col gap-8">
         <div className="section-head">
           <h2 id="bang-gia-title" className="heading-section">
-            Bảng giá dự kiến
+            {ACCOUNTS ? 'Bảng giá' : 'Bảng giá dự kiến'}
           </h2>
           <p className="text-muted">
-            Tài khoản và thanh toán chưa mở. Giá có thể thay đổi trước khi bán.
+            {ACCOUNTS
+              ? 'Giá có thể thay đổi.'
+              : 'Tài khoản và thanh toán chưa mở. Giá có thể thay đổi trước khi bán.'}
           </p>
           <div role="group" aria-label="Kỳ thanh toán gói Pro" className="flex flex-wrap justify-center gap-2">
             {CYCLES.map((item) => (

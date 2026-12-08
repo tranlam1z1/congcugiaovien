@@ -3,13 +3,14 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { formatGrades } from '@/core/catalog';
 import { reportSearchMiss } from '@/core/reports';
-import { TOOLS } from '@/core/registry';
+import { useTools } from '@/app/landing/useTools';
 import { searchTools } from '@/core/search';
 
 const LIMIT = 8;
 
 /** Ô tìm công cụ: gợi ý khi gõ, chọn bằng mũi tên và Enter. */
 export function SearchBox({ variant }: { variant: 'hero' | 'header' }) {
+  const tools = useTools();
   const id = useId();
   const listId = `${id}-list`;
   const navigate = useNavigate();
@@ -17,7 +18,7 @@ export function SearchBox({ variant }: { variant: 'hero' | 'header' }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
-  const results = searchTools(TOOLS, query).slice(0, LIMIT);
+  const results = searchTools(tools, query).slice(0, LIMIT);
   const expanded = open && query.trim() !== '';
   const missed = expanded && results.length === 0 ? query.trim() : '';
 

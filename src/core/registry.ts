@@ -43,13 +43,14 @@ export const toolsByGrade = (grade: Grade) => TOOLS.filter((t) => t.grades.inclu
 export const toolsByGroup = (group: ToolGroup) => TOOLS.filter((t) => t.group === group);
 
 /** Công cụ liên quan: ưu tiên cùng nhóm, rồi trùng môn và lớp. */
-export function relatedTools(tool: ToolMeta, limit = 4): ToolMeta[] {
+export function relatedTools(tool: ToolMeta, limit = 4, tools = TOOLS): ToolMeta[] {
   const score = (other: ToolMeta) =>
     (other.group === tool.group ? 10 : 0) +
     other.subjects.filter((s) => s !== 'chung' && tool.subjects.includes(s)).length * 3 +
     other.grades.filter((g) => tool.grades.includes(g)).length +
     (isReady(other.slug) ? 20 : 0);
-  return TOOLS.filter((t) => t.slug !== tool.slug)
+  return tools
+    .filter((t) => t.slug !== tool.slug)
     .map((t) => ({ t, s: score(t) }))
     .sort((a, b) => b.s - a.s)
     .slice(0, limit)

@@ -1,3 +1,4 @@
+import { ACCOUNTS } from './access';
 /** Hỏi đáp trên trang chủ; seo.ts dùng lại cho dữ liệu có cấu trúc FAQPage. */
 export const HOME_FAQ = [
   {
@@ -18,6 +19,8 @@ export const HOME_FAQ = [
   {
     question: 'Khi nào có gói trả phí?',
     answer:
-      'Tài khoản và thanh toán chưa mở. Giá trong bảng là giá dự kiến và có thể thay đổi trước khi bán.',
+      ACCOUNTS
+        ? 'Gói Pro mua được ở mục Tài khoản. Giá xem trong bảng giá.'
+        : 'Tài khoản và thanh toán chưa mở. Giá trong bảng là giá dự kiến và có thể thay đổi trước khi bán.',
   },
 ];
