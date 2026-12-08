@@ -6,27 +6,28 @@
 
 Yêu cầu: Performance từ 90; trang chủ tải dưới 2 giây trên 4G.
 
-- Đo 72 trang, **14 trang dưới 90**. Chưa sửa, chưa tìm nguyên nhân.
-- Trang chủ: 84 điểm, LCP 0,9 giây (đạt 2 giây), TBT 651 ms.
+- Lần đo đầu: 14 trang dưới 90, nhiều trang CLS khoảng 0,2.
+- Sau khi sửa: **5/72 trang dưới 90**, không trang nào CLS quá 0,1.
+- Trang chủ: LCP 0,9 giây (đạt 2 giây). Điểm bốn lần đo sau khi sửa: 87, 87, 93, 81.
 
-| Trang | Điểm | LCP (ms) | TBT (ms) | CLS | KB |
-| --- | --- | --- | --- | --- | --- |
-| /luyen-viet-chu-dep | 65 | 6163 | 254 | 0,17 | 936 |
-| /tap-viet-chu | 68 | 771 | 684 | 0,30 | 777 |
-| /the-chu-the-tu | 68 | 6021 | 102 | 0,20 | 940 |
-| /phieu-tieng-viet | 78 | 4072 | 139 | 0,18 | 555 |
-| / | 84 | 911 | 651 | 0,03 | 324 |
-| /tap-viet-tieng-anh | 84 | 767 | 624 | 0,03 | 663 |
-| /them-watermark-pdf | 85 | 770 | 585 | 0 | 812 |
-| /thu-font-tap-viet | 86 | 764 | 554 | 0 | 2618 |
-| /gioi-thieu | 87 | 760 | 49 | 0,25 | 292 |
-| /phieu-bai-tap-cuoi-tuan-lop-1-2 | 87 | 766 | 214 | 0,21 | 345 |
-| /phieu-ghep-hinh-cau | 87 | 762 | 244 | 0,19 | 331 |
-| /o-chu-tim-tu | 88 | 765 | 203 | 0,19 | 333 |
-| /o-chu-tu-khoa-hang-doc | 89 | 774 | 150 | 0,20 | 319 |
-| /phieu-bai-tap-cuoi-tuan-lop-3-4 | 89 | 768 | 109 | 0,22 | 345 |
+Đã sửa:
 
-Nhiều trang, kể cả trang đạt, có CLS khoảng 0,2 (ngưỡng tốt là 0,1).
+- Khung xem trước cao cố định, giữ sẵn chỗ cho hàng lật trang và hàng nút trên điện thoại.
+- HTML dựng sẵn tải sớm (preload) font giao diện và font phiếu mặc định.
+- Trang watermark không còn tải pdf-lib và fontkit khi mở.
+- Trang chủ hoãn dàn các khối dưới danh sách công cụ.
+
+Còn dưới 90, đều do thời gian chặn (TBT):
+
+| Trang | Điểm | TBT (ms) |
+| --- | --- | --- |
+| / | 81 | 829 |
+| /tap-viet-chu | 84 | 631 |
+| /tap-viet-tieng-anh | 87 | 533 |
+| /phieu-dong-ho-tien | 89 | 452 |
+| /thu-font-tap-viet | 89 | 441 |
+
+TBT dao động mạnh giữa các lần đo. Hai trang tập viết dựng nét chữ bằng fontkit trên luồng chính; chuyển việc đó sang Web Worker là hướng giảm tiếp, chưa thử.
 
 ## Trợ năng (axe-core, WCAG 2.1 A và AA)
 
