@@ -31,7 +31,7 @@ export type Me = {
   orders?: { code: number; period: string; amount: number; status: string; created_at: string }[];
 };
 
-// Dùng khi chưa tải được /api/me; khớp DEFAULT_CONFIG ở server/api.js.
+// Dùng khi chưa tải được /api/me; khớp DEFAULT_CONFIG ở server/config.js.
 const OFFLINE: Me = {
   user: null,
   config: { priceMonth: 49000, priceYear: 399000, limitGuest: 5, limitFree: 30, access: {} },

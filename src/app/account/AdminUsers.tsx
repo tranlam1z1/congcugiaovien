@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { NumberField, TextField } from '@/components/fields';
+import { Table, useAdmin } from './adminShared';
+
+type User = { id: number; email: string; name: string; pro_until: string | null; locked: number };
+
+export function Users() {
+  const [q, setQ] = useState('');
+  const [days, setDays] = useState(30);
+  const [reason, setReason] = useState('');
+  const { data, send, status } = useAdmin<User[]>(`admin/users?q=${encodeURIComponent(q)}`);
+  const act = (id: number, action: string) => send('admin/users', { id, action, days, reason });
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        <TextField label="Tìm theo email hoặc tên" value={q} onChange={setQ} />
+        <NumberField label="Số ngày cấp Pro" value={days} onChange={setDays} min={1} max={3660} />
+        <TextField label="Lý do cấp" value={reason} onChange={setReason} />
+      </div>
+      {status}
+      <Table head={['Email', 'Tên', 'Pro đến (UTC)', 'Thao tác']}>
+        {data?.map((u) => (
+          <tr key={u.id}>
+            <td>{u.email}</td>
+            <td>{u.name}</td>
+            <td>{u.pro_until ?? '—'}</td>
+            <td className="flex flex-wrap gap-2">
+              <button type="button" className="btn" disabled={!reason.trim()} onClick={() => act(u.id, 'grant')}>
+                Cấp Pro
+              </button>
+              <button type="button" className="btn" onClick={() => act(u.id, u.locked ? 'unlock' : 'lock')}>
+                {u.locked ? 'Mở khoá' : 'Khoá'}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => confirm(`Xoá hẳn tài khoản ${u.email}?`) && act(u.id, 'delete')}
+              >
+                Xoá
+              </button>
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </>
+  );
+}
