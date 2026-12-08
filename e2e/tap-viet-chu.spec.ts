@@ -51,6 +51,8 @@ test('PDF khớp bản in với cả ba kiểu chữ để tô', async ({ page }
   for (const style of ['mo', 'cham', 'rong']) {
     await select(page, 'Kiểu chữ để tô').selectOption(style);
     await expect(samples(page, style).first()).toBeAttached();
+    // Bộ đếm cập nhật sau khi trang vẽ, đợi khác 0 rồi mới đọc.
+    await expect(page.getByText(/^[1-9]\d* trang A4$/)).toBeVisible();
     const total = await pageCount(page);
     const printed = await printPdf(page);
     const exported = (await downloadFile(page, 'Tải PDF')).data;
@@ -73,9 +75,11 @@ test('giấy ô li 4 và ô li 5: PDF khớp bản in', async ({ page }) => {
   test.setTimeout(90_000);
   await open(page);
   await openGroup(page, 'Cỡ chữ và giấy');
-  for (const paper of ['o-li-4', 'o-li-5']) {
+  // Đường nét một khối: 4 ô cao tới 400, 5 ô cao tới 600 đơn vị.
+  for (const [paper, block] of [['o-li-4', 'M0 -400L0 400'], ['o-li-5', 'M0 -400L0 600']] as const) {
     await select(page, 'Loại giấy').selectOption(paper);
-    await expect(page.locator('.a4-page [data-grid]').nth(1)).toBeAttached();
+    // Trang vẽ trễ (useDeferredValue): đợi đúng lưới mới rồi mới in.
+    await expect(page.locator(`.a4-page [data-grid][d^="${block}"]`).first()).toBeAttached();
     const printed = await printPdf(page);
     const exported = (await downloadFile(page, 'Tải PDF')).data;
     const a = await rasterize(printed, 4);
@@ -172,7 +176,7 @@ test('nội dung trống thì khoá nút in; ký tự lạ được báo', async
 test('không tải được font thì báo và cho tải lại', async ({ page }) => {
   let blocked = true;
   // Chỉ chặn lần tải file font, không chặn module chứa đường dẫn của nó.
-  await page.route(/PlaywriteVN_400Regular\.ttf$/, (route) =>
+  await page.route(/XTTKCM-[A-Z]+\.ttf$/, (route) =>
     blocked ? route.abort() : route.continue(),
   );
   await page.goto('/tap-viet-chu');
