@@ -4,6 +4,7 @@ import { CheckboxField, NumberField, SelectField, TextAreaField, TextField } fro
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
 import { ToolLayout } from '@/components/ToolLayout';
 import { saveFile } from '@/core/download';
+import { officeBlocked, useMe } from '@/core/account';
 import { DOCX_TYPE } from '@/core/export/docx';
 import { intIn, oneOf } from '@/core/options';
 import { A4Page } from '@/core/print/A4Page';
@@ -201,6 +202,7 @@ function KeyPages({ versions, title, seed }: { versions: Version[]; title: strin
 
 export default function TronDe({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
+  const [me] = useMe();
   const codes = intIn(options.codes, 1, 24, 4);
   const firstCode = intIn(options.firstCode, 1, 9999, 101);
   const duration = intIn(options.duration, 5, 180, 45);
@@ -242,9 +244,11 @@ export default function TronDe({ tool }: { tool: ToolMeta }) {
           type="button"
           className="btn"
           disabled={!versions.length}
-          onClick={() =>
-            saveFile(`${tool.slug}.docx`, examDocx(versions, header, options.answerKey), DOCX_TYPE)
-          }
+          onClick={() => {
+            const reason = officeBlocked(me);
+            if (reason) return window.alert(reason);
+            saveFile(`${tool.slug}.docx`, examDocx(versions, header, options.answerKey), DOCX_TYPE);
+          }}
         >
           <FileText aria-hidden className="size-5" />
           Xuất Word

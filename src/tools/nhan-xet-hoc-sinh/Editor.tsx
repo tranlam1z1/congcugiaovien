@@ -1,6 +1,7 @@
 /** Bảng sửa nhận xét từng em và các nút làm việc với cả lớp. */
 import { Copy, FileSpreadsheet, FileText, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { officeBlocked, useMe } from '@/core/account';
 import type { Quality, Study } from './bank';
 import { downloadCsv, downloadExcel, toClipboardText } from './export';
 import { MAX_COMMENT, QUALITIES, STUDIES, type Line, type StudentRecord } from './state';
@@ -54,6 +55,7 @@ export function Editor({ lines, fileName, onChange, onRewrite, onClear, hasRecor
   const fallback = useRef<HTMLTextAreaElement>(null);
   const text = toClipboardText(lines);
   const [manual, setManual] = useState(false);
+  const [me] = useMe();
   // Sửa nội dung thì thông báo "đã chép" không còn đúng.
   useEffect(() => {
     setStatus('');
@@ -78,7 +80,15 @@ export function Editor({ lines, fileName, onChange, onRewrite, onClear, hasRecor
     }
   };
 
+  const csv = () => {
+    const reason = officeBlocked(me);
+    if (reason) return setStatus(reason);
+    downloadCsv(lines, fileName);
+  };
+
   const excel = async () => {
+    const reason = officeBlocked(me);
+    if (reason) return setStatus(reason);
     setStatus('Đang tạo file Excel…');
     try {
       await downloadExcel(lines, fileName);
@@ -116,7 +126,7 @@ export function Editor({ lines, fileName, onChange, onRewrite, onClear, hasRecor
           type="button"
           className="btn"
           disabled={empty}
-          onClick={() => downloadCsv(lines, fileName)}
+          onClick={csv}
         >
           <FileText aria-hidden className="size-5" />
           Tải CSV

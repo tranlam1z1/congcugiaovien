@@ -2,6 +2,8 @@
 import { useEffect } from 'react';
 import { ACCOUNTS, ENFORCE_ACCESS } from './access';
 import { useLocalState } from './storage/useLocalState';
+import { shownOptions } from './storage/useToolOptions';
+import { parseStudentList } from './studentList';
 import type { Access, ToolMeta } from './types';
 
 export type Config = {
@@ -82,6 +84,32 @@ export function blocked(plan: Plan, level: Access): string | null {
     : 'Đăng nhập (miễn phí) để in và tải PDF công cụ này.';
 }
 
+// shortcut: số cố định theo bảng PRD mục 7, đưa vào Config khi admin cần sửa.
+const MAX_COPIES = { guest: 1, free: 3 };
+
+/** Câu báo khi tùy chọn vượt gói (số phiếu, tên học sinh, logo trường), `null` là được in. */
+export function overLimit(plan: Plan, slug: string, options: object = {}): string | null {
+  if (plan === 'pro') return null;
+  const { students, logo, copies, codes } = options as Record<string, unknown>;
+  if (typeof students === 'string' && parseStudentList(students).length) {
+    return 'In sẵn tên học sinh thuộc gói Pro. Xoá danh sách tên để in, hoặc nâng cấp.';
+  }
+  // Logo giữa mã QR không phải logo trường.
+  if (logo && slug !== 'tao-ma-qr') {
+    return 'Logo trường trên phiếu thuộc gói Pro. Bỏ ảnh để in, hoặc nâng cấp.';
+  }
+  // Số thẻ bingo (`cards`) được miễn: một lớp chơi cần nhiều thẻ.
+  const max = MAX_COPIES[plan];
+  if ([copies, codes].some((n) => typeof n === 'number' && n > max)) {
+    return `Gói của bạn in tối đa ${max} phiếu khác nhau mỗi lượt. Giảm số lượng, hoặc nâng cấp.`;
+  }
+  return null;
+}
+
+/** Xuất Word, Excel, CSV chỉ dành cho gói Pro. */
+export const officeBlocked = (me: Me): string | null =>
+  ENFORCE_ACCESS && planOf(me) !== 'pro' ? 'Xuất Word, Excel thuộc gói Pro.' : null;
+
 const GUEST_KEY = 'kcc:guest-usage';
 
 /** Khách đếm trên máy: chấp nhận lách được (PRD mục 7). */
@@ -104,7 +132,9 @@ export async function takeTurn(me: Me, tool: ToolMeta): Promise<string | null> {
   if (me.school) api('usage', {}).catch(() => {});
   if (!ENFORCE_ACCESS) return null;
   const plan = planOf(me);
-  const reason = blocked(plan, me.config.access[tool.slug] ?? tool.access);
+  const reason =
+    blocked(plan, me.config.access[tool.slug] ?? tool.access) ??
+    overLimit(plan, tool.slug, shownOptions.get(tool.slug));
   if (reason) return reason;
   if (plan === 'guest') {
     return takeGuestTurn(me.config.limitGuest)
