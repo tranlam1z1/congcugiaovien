@@ -8,18 +8,13 @@ import { intIn, oneOf } from '@/core/options';
 import { AnswerPages } from '@/core/print/AnswerPages';
 import { BlockPages, type Block } from '@/core/print/BlockPages';
 import { getPrintFont } from '@/core/print/fonts';
-import { createRng, deriveSeed } from '@/core/rng';
+import { deriveSeed } from '@/core/rng';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
+import { generate, nameOf } from './generator';
 
 const DEFAULTS = { ...COMMON_DEFAULTS, clef: 'sol' as Clef, span: 'khuong' as 'co-ban' | 'khuong' | 'rong', names: 'viet' as 'viet' | 'chu', rows: 6 };
 const FALLBACK_TITLE = 'Đọc tên nốt nhạc';
-const NAMES = { viet: ['Đô', 'Rê', 'Mi', 'Pha', 'Son', 'La', 'Si'], chu: ['C', 'D', 'E', 'F', 'G', 'A', 'B'] };
-/** Bậc tính từ Đô giữa (0). Dòng dưới cùng: khóa Sol là Mi (2), khóa Fa là Son thấp (−10). */
-const BOTTOM: Record<Clef, number> = { sol: 2, fa: -10 };
-/** Khoảng bậc so với dòng dưới cùng: [thấp nhất, cao nhất]. */
-const SPANS = { 'co-ban': [0, 5], khuong: [0, 8], rong: [-2, 10] } as const;
-const PER_ROW = 8;
 const GAP = 2.6;
 
 function row(clef: Clef, steps: number[]): Block {
@@ -60,24 +55,12 @@ export default function DocTenNot({ tool }: { tool: ToolMeta }) {
 
   const sheets = useMemo(
     () =>
-      sheetNames(options).map((studentName, index) => {
-        const rng = createRng(deriveSeed(options.seed, index));
-        const [low, high] = SPANS[span];
-        let last: number = high + 1;
-        return {
-          studentName,
-          rows: Array.from({ length: rows }, () =>
-            Array.from({ length: PER_ROW }, () => {
-              let step = rng.int(low, high);
-              while (step === last) step = rng.int(low, high);
-              return (last = step);
-            }),
-          ),
-        };
-      }),
+      sheetNames(options).map((studentName, index) => ({
+        studentName,
+        rows: generate(span, rows, deriveSeed(options.seed, index)),
+      })),
     [options.students, options.copies, options.seed, span, rows],
   );
-  const nameOf = (step: number) => NAMES[names][(((step + BOTTOM[clef]) % 7) + 7) % 7]!;
   const title = options.title.trim() || FALLBACK_TITLE;
 
   return (
@@ -129,7 +112,7 @@ export default function DocTenNot({ tool }: { tool: ToolMeta }) {
           columns={1}
           blocks={sheets.map((sheet, index) => ({
             label: `Phiếu ${index + 1}${sheet.studentName ? ` · ${sheet.studentName}` : ''}`,
-            answers: sheet.rows.map((steps) => steps.map(nameOf).join(' · ')),
+            answers: sheet.rows.map((steps) => steps.map((step) => nameOf(step, clef, names)).join(' · ')),
           }))}
         />
       )}
