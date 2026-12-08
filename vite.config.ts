@@ -23,5 +23,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.js'],
     environment: 'node',
+    // Nhiều test 1.000 seed chạy song song: 5 giây mặc định không đủ trên máy yếu.
+    testTimeout: 30_000,
   },
 });
