@@ -20,24 +20,33 @@ const FAQ = [
 function FeedbackForm() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('');
+  const [sending, setSending] = useState(false);
 
-  if (!SITE.contactEmail) {
-    return <p className="text-muted">Hộp thư góp ý đang được thiết lập.</p>;
-  }
-
-  const send = (event: FormEvent) => {
+  const send = async (event: FormEvent) => {
     event.preventDefault();
     if (!message.trim()) {
-      setError('Bạn viết vài dòng nội dung rồi gửi nhé.');
+      setStatus('Bạn viết vài dòng nội dung rồi gửi nhé.');
       return;
     }
-    setError('');
-    const params = [
-      `subject=${encodeURIComponent(subject.trim() || `Góp ý cho ${SITE.name}`)}`,
-      `body=${encodeURIComponent(message)}`,
-    ];
-    location.href = `mailto:${SITE.contactEmail}?${params.join('&')}`;
+    setStatus('');
+    setSending(true);
+    try {
+      const response = await fetch('/api/gop-y', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ subject, message, email }),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      setSubject('');
+      setMessage('');
+      setStatus('Đã gửi góp ý. Cảm ơn bạn!');
+    } catch {
+      setStatus('Chưa gửi được. Nội dung vẫn còn đây, bạn kiểm tra mạng rồi bấm gửi lại.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -49,9 +58,10 @@ function FeedbackForm() {
         onChange={setMessage}
         hint="Đừng ghi tên học sinh."
       />
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" className="btn btn-primary self-start">
-        Mở thư để gửi
+      <TextField label="Email nếu bạn muốn được trả lời (không bắt buộc)" value={email} onChange={setEmail} />
+      {status && <p role="status">{status}</p>}
+      <button type="submit" className="btn btn-primary self-start" disabled={sending}>
+        {sending ? 'Đang gửi…' : 'Gửi góp ý'}
       </button>
     </form>
   );
