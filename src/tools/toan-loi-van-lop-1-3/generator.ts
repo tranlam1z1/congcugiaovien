@@ -130,7 +130,7 @@ function make(rng: Rng, kind: Kind, grade: Grade, range: number): Problem {
     }
     case 'chia-deu': {
       const k = small();
-      const q = rng.int(2, grade === 2 ? 10 : Math.min(60, Math.max(2, Math.floor(range / k))));
+      const q = rng.int(2, Math.min(grade === 2 ? 10 : 60, Math.max(2, Math.floor(range / k))));
       return {
         text: `${name} chia đều ${k * q} ${what} cho ${k} bạn. Hỏi mỗi bạn được bao nhiêu ${what}?`,
         statement: `Số ${thing} mỗi bạn được là`,
