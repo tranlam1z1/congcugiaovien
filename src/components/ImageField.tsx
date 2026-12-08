@@ -1,7 +1,7 @@
 import { ImagePlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { ACCOUNTS } from '@/core/access';
-import { api } from '@/core/account';
+import { api, useMe } from '@/core/account';
 import { readImageFile } from '@/core/image';
 import type { LibraryImage } from '@/core/library';
 
@@ -10,12 +10,23 @@ export function ImageField({
   label,
   value,
   onChange,
+  maxSize,
 }: {
   label: string;
   /** Data URL, rỗng khi chưa chọn. */
   value: string;
   onChange: (value: string) => void;
+  /** Cạnh dài tối đa (px). */
+  maxSize?: number;
 }) {
+  const [me] = useMe();
+  const pickSchoolLogo = () => {
+    setError('');
+    api<{ logo: string }>('school/shared').then(
+      ({ logo }) => (logo ? onChange(logo) : setError('Trường chưa tải logo lên.')),
+      (cause: Error) => setError(cause.message),
+    );
+  };
   const [error, setError] = useState('');
   const [library, setLibrary] = useState<LibraryImage[]>();
   const toggleLibrary = () => {
@@ -39,7 +50,7 @@ export function ImageField({
               if (!file) return;
               try {
                 setError('');
-                onChange(await readImageFile(file));
+                onChange(await readImageFile(file, maxSize));
               } catch {
                 setError('Chưa mở được ảnh này. Chọn file PNG hoặc JPG khác.');
               }
@@ -49,6 +60,11 @@ export function ImageField({
         {ACCOUNTS && (
           <button type="button" className="btn" aria-expanded={!!library} onClick={toggleLibrary}>
             Chọn từ thư viện
+          </button>
+        )}
+        {ACCOUNTS && me.school && /logo/i.test(label) && (
+          <button type="button" className="btn" onClick={pickSchoolLogo}>
+            Dùng logo trường
           </button>
         )}
         {value && (

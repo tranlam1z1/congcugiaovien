@@ -300,6 +300,7 @@ const ROUTES = {
 // Biên tập viên: nội dung, thư viện, góp ý. Còn lại chỉ quản trị viên.
 const EDITOR_PATHS = ['feedback', 'vocab', 'library', 'library/delete'].map((name) => `/api/admin/${name}`);
 const BODY_LIMITS = {
+  '/api/school': 400_000, // logo trường
   '/api/admin/library': 400_000,
   '/api/admin/vocab': 400_000,
   '/api/admin/backup': 13_000_000,
@@ -313,7 +314,7 @@ export async function handle(request, env, fetch = globalThis.fetch) {
   try {
     const context = { request, env, url, fetch };
     const admin = url.pathname.startsWith('/api/admin/');
-    if (admin || url.pathname === '/api/school' || url.pathname.startsWith('/api/saved') || url.pathname === '/api/profile') {
+    if (admin || url.pathname.startsWith('/api/school') || url.pathname.startsWith('/api/saved') || url.pathname === '/api/profile') {
       context.user = await currentUser(request, env);
       check(context.user, 401, 'Bạn cần đăng nhập.');
       if (admin) {
