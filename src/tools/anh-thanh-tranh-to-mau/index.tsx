@@ -10,7 +10,7 @@ import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
 import type { Job } from './worker';
 
-const DEFAULTS = { detail: 5, thickness: 2, orientation: 'portrait' as 'portrait' | 'landscape', crop: false, title: '' };
+const DEFAULTS = { detail: 5, thickness: 2, orientation: 'portrait' as 'portrait' | 'landscape', crop: false, cropX: 50, cropY: 50, title: '' };
 const MAX_SIDE = 1200;
 
 export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
@@ -19,6 +19,8 @@ export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
   const thickness = intIn(options.thickness, 1, 6, 2);
   const orientation = oneOf(options.orientation, ['portrait', 'landscape'] as const, 'portrait');
   // Ảnh chỉ nằm trong bộ nhớ của trang, không lưu lại.
+  const cropX = intIn(options.cropX, 0, 100, 50);
+  const cropY = intIn(options.cropY, 0, 100, 50);
   const [source, setSource] = useState('');
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
@@ -36,7 +38,7 @@ export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
     };
     loadImage(source).then((image) => {
       if (cancelled) return;
-      // Cắt đầy khung: lấy phần giữa ảnh theo tỉ lệ khung.
+      // Cắt đầy khung theo tỉ lệ khung; vị trí cắt 0% là mép trái/trên.
       const ratio = box.width / box.height;
       const w = options.crop ? Math.min(image.naturalWidth, image.naturalHeight * ratio) : image.naturalWidth;
       const h = options.crop ? Math.min(image.naturalHeight, image.naturalWidth / ratio) : image.naturalHeight;
@@ -45,7 +47,7 @@ export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
       canvas.width = Math.max(1, Math.round(w * scale));
       canvas.height = Math.max(1, Math.round(h * scale));
       const context = canvas.getContext('2d')!;
-      context.drawImage(image, (image.naturalWidth - w) / 2, (image.naturalHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
+      context.drawImage(image, ((image.naturalWidth - w) * cropX) / 100, ((image.naturalHeight - h) * cropY) / 100, w, h, 0, 0, canvas.width, canvas.height);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       worker.onmessage = ({ data: out }: MessageEvent<Uint8ClampedArray<ArrayBuffer>>) => {
         context.putImageData(new ImageData(out, canvas.width, canvas.height), 0, 0);
@@ -58,7 +60,7 @@ export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
       cancelled = true;
       worker.terminate();
     };
-  }, [source, detail, thickness, options.crop, box.width, box.height]);
+  }, [source, detail, thickness, options.crop, cropX, cropY, box.width, box.height]);
 
   const picker = (
     <label className="btn btn-primary w-fit cursor-pointer focus-within:outline-3 focus-within:outline-accent">
@@ -112,6 +114,12 @@ export default function AnhThanhTranh({ tool }: { tool: ToolMeta }) {
             <>
               <SelectField label="Hướng giấy" value={orientation} options={[{ value: 'portrait', label: 'Dọc' }, { value: 'landscape', label: 'Ngang' }]} onChange={(value) => patch({ orientation: value })} />
               <CheckboxField label="Cắt ảnh cho đầy khung" checked={options.crop} onChange={(crop) => patch({ crop })} />
+              {options.crop && (
+                <>
+                  <NumberField label="Vị trí cắt ngang (0 trái – 100 phải)" value={cropX} min={0} max={100} onChange={(value) => patch({ cropX: value })} />
+                  <NumberField label="Vị trí cắt dọc (0 trên – 100 dưới)" value={cropY} min={0} max={100} onChange={(value) => patch({ cropY: value })} />
+                </>
+              )}
               <TextField label="Tên tranh" value={options.title} maxLength={60} onChange={(title) => patch({ title })} />
             </>
           ),

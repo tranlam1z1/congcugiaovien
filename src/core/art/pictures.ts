@@ -315,7 +315,8 @@ export const PICTURES: Picture[] = [
     name: 'Dưa hấu',
     theme: 'hoa-qua',
     regions: [
-      sky('duong', [50, 10]),
+      sky('duong', [50, 29]),
+      region(ellipse(44, 14, 9, 6), 'hong', [44, 14]),
       back(rect(0, 84, 100, 16), 'nau', [10, 93]),
       region(ellipse(16, 17, 10), 'cam', [16, 17]),
       region(ellipse(76, 18, 17, 8), 'tim', [76, 18]),

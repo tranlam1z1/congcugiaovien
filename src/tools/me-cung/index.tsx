@@ -24,10 +24,12 @@ const DEFAULTS = {
   shape: 'vuong' as Shape,
   size: 12,
   range: 20,
+  mathSize: '4x6' as MathSize,
 };
 
-const COLUMNS = 4;
-const ROWS = 6;
+/** Cột × hàng của mê cung phép tính; lớn hơn thì phép tính không còn đọc được. */
+const MATH_SIZES = ['3x5', '4x6', '5x8'] as const;
+type MathSize = (typeof MATH_SIZES)[number];
 
 const line = (points: Point[]) => points.map(([x, y], i) => `${i ? 'L' : 'M'} ${x.toFixed(3)} ${y.toFixed(3)}`).join(' ');
 
@@ -46,10 +48,10 @@ function MazeSvg({ maze, side, answer = false }: { maze: Maze; side: number; ans
   );
 }
 
-function MathGrid({ data, width, cellHeight, answer = false }: { data: ReturnType<typeof mathMaze>; width: number; cellHeight: number; answer?: boolean }) {
-  const cell = width / COLUMNS;
+function MathGrid({ data, columns, width, cellHeight, answer = false }: { data: ReturnType<typeof mathMaze>; columns: number; width: number; cellHeight: number; answer?: boolean }) {
+  const cell = width / columns;
   return (
-    <div className="mx-auto grid border-t border-l border-black" style={{ width: `${width}mm`, gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }}>
+    <div className="mx-auto grid border-t border-l border-black" style={{ width: `${width}mm`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {data.cells.map(({ text, correct }, i) => (
         <div
           key={i}
@@ -69,16 +71,18 @@ export default function MeCung({ tool }: { tool: ToolMeta }) {
   const size = intIn(options.size, 5, 30, 12);
   const range = oneOf(options.range, [10, 20, 100] as const, 20);
   const font = getPrintFont(options.font);
+  const mathSize = oneOf(options.mathSize, MATH_SIZES, '4x6');
+  const [columns, rows] = mathSize.split('x').map(Number) as [number, number];
 
   const sheets = useMemo(
     () =>
       sheetNames(options).map((studentName, index) => {
         const seed = deriveSeed(options.seed, index);
         return shape === 'phep-tinh'
-          ? { studentName, math: mathMaze(COLUMNS, ROWS, range, seed) }
+          ? { studentName, math: mathMaze(columns, rows, range, seed) }
           : { studentName, maze: shape === 'tron' ? circleMaze(size, seed) : squareMaze(size, seed) };
       }),
-    [options.students, options.copies, options.seed, shape, size, range],
+    [options.students, options.copies, options.seed, shape, size, range, mathSize],
   );
 
   const fallbackTitle = shape === 'phep-tinh' ? 'Mê cung phép tính' : 'Giúp ong tìm đến hoa';
@@ -110,12 +114,20 @@ export default function MeCung({ tool }: { tool: ToolMeta }) {
                 onChange={(value) => patch({ shape: value })}
               />
               {shape === 'phep-tinh' ? (
+                <>
+                <SelectField
+                  label="Kích thước (cột × hàng)"
+                  value={mathSize}
+                  options={MATH_SIZES.map((s) => ({ value: s, label: s.replace('x', ' × ') }))}
+                  onChange={(value) => patch({ mathSize: value })}
+                />
                 <SelectField
                   label="Phạm vi"
                   value={String(range)}
                   options={[10, 20, 100].map((r) => ({ value: String(r), label: `Cộng, trừ trong ${r}` }))}
                   onChange={(value) => patch({ range: Number(value) })}
                 />
+                </>
               ) : (
                 <NumberField label="Kích thước (số ô mỗi chiều)" value={size} min={5} max={30} onChange={(value) => patch({ size: value })} />
               )}
@@ -135,7 +147,7 @@ export default function MeCung({ tool }: { tool: ToolMeta }) {
               <p className="mb-[3mm] text-center" style={{ fontSize: '4mm' }}>
                 Tô màu đường đi qua các phép tính đúng: từ ô góc trên trái đến ô góc dưới phải.
               </p>
-              <MathGrid data={sheet.math} width={BODY_WIDTH_MM} cellHeight={Math.min(30, (first - 24) / ROWS)} />
+              <MathGrid data={sheet.math} columns={columns} width={BODY_WIDTH_MM} cellHeight={Math.min(30, (first - 24) / rows)} />
             </>
           ) : (
             <MazeSvg maze={sheet.maze!} side={side} />
@@ -149,7 +161,7 @@ export default function MeCung({ tool }: { tool: ToolMeta }) {
           blocks={sheets.map((sheet, index) => ({
             label: `Phiếu ${index + 1}${sheet.studentName ? ` · ${sheet.studentName}` : ''}`,
             content: sheet.math ? (
-              <MathGrid data={sheet.math} width={ANSWER_GRID_MM.width} cellHeight={13} answer />
+              <MathGrid data={sheet.math} columns={columns} width={ANSWER_GRID_MM.width} cellHeight={Math.min(13, 78 / rows)} answer />
             ) : (
               <MazeSvg maze={sheet.maze!} side={ANSWER_GRID_MM.width} answer />
             ),

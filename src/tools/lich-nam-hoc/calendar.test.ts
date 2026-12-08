@@ -43,6 +43,12 @@ describe('lịch năm học', () => {
     }
   });
 
+  it('Quốc khánh nghỉ hai ngày liền nhau', () => {
+    const days = (second: number) => holidays(2026, 5, 5, second).filter((e) => e.name === 'Quốc khánh').map((e) => keyOf(e.date));
+    expect(days(1)).toEqual(['2026-09-01', '2026-09-02']);
+    expect(days(3)).toEqual(['2026-09-03', '2026-09-02']);
+  });
+
   it('khai giảng thứ Bảy 5/9/2026 thì tuần 1 bắt đầu 7/9', () => {
     expect([...schoolWeeks(utc(2026, 9, 5), new Set()).keys()][0]).toBe('2026-09-07');
   });

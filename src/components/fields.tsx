@@ -97,6 +97,7 @@ export function NumberField({
   min,
   max,
   hint,
+  step = 1,
 }: {
   label: string;
   value: number;
@@ -104,6 +105,7 @@ export function NumberField({
   min: number;
   max: number;
   hint?: string;
+  step?: number;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -111,7 +113,7 @@ export function NumberField({
     if (draft === null) return;
     const parsed = Number(draft);
     if (draft.trim() !== '' && Number.isFinite(parsed)) {
-      onChange(Math.min(max, Math.max(min, Math.round(parsed))));
+      onChange(Math.min(max, Math.max(min, Math.round(parsed / step) * step)));
     }
     setDraft(null);
   };
@@ -122,7 +124,8 @@ export function NumberField({
         <input
           {...props}
           type="number"
-          inputMode="numeric"
+          inputMode={step < 1 ? 'decimal' : 'numeric'}
+          step={step}
           className="input"
           min={min}
           max={max}
@@ -132,7 +135,7 @@ export function NumberField({
             setDraft(next);
             // Giá trị đã hợp lệ thì cập nhật xem trước ngay.
             const parsed = Number(next);
-            if (next !== '' && Number.isInteger(parsed) && parsed >= min && parsed <= max) {
+            if (next !== '' && Number.isInteger(parsed / step) && parsed >= min && parsed <= max) {
               onChange(parsed);
             }
           }}
