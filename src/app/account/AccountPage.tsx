@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { TextField } from '@/components/fields';
 import { api, useMe, type Me } from '@/core/account';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
@@ -11,6 +12,7 @@ export default function AccountPage() {
   const [params] = useSearchParams();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [coupon, setCoupon] = useState('');
   const order = params.get('don');
   const paid = me.orders?.find((o) => String(o.code) === order)?.status === 'paid';
 
@@ -35,8 +37,14 @@ export default function AccountPage() {
 
   const buy = (period: 'month' | 'year') =>
     act(async () => {
-      const { checkoutUrl } = await api<{ checkoutUrl: string }>('orders', { period });
+      const { checkoutUrl } = await api<{ checkoutUrl: string }>('orders', { period, coupon });
       location.assign(checkoutUrl);
+    });
+
+  const trial = () =>
+    act(async () => {
+      await api('trial', {});
+      setMe(await api<Me>('me'));
     });
 
   const logout = () =>
@@ -80,13 +88,18 @@ export default function AccountPage() {
             <p className="text-muted">{user.email}</p>
             <p>
               Gói <strong>{user.plan === 'pro' ? 'Pro' : 'Free'}</strong>
-              {user.plan === 'pro' && user.proUntil && `, hết hạn ${date(user.proUntil)}`}
+              {me.school ? ` theo trường ${me.school.name}` : user.plan === 'pro' && user.proUntil && `, hết hạn ${date(user.proUntil)}`}
               {user.plan === 'free' && `, đã dùng ${me.usedToday ?? 0}/${config.limitFree} lượt hôm nay`}
             </p>
             <div className="flex flex-wrap gap-3">
               <button type="button" className="btn" disabled={busy} onClick={logout}>
                 Đăng xuất
               </button>
+              {me.manager && (
+                <Link to="/truong" className="btn">
+                  Quản lý trường
+                </Link>
+              )}
               {user.admin && (
                 <Link to="/admin" className="btn">
                   Mở trang quản trị
@@ -98,6 +111,12 @@ export default function AccountPage() {
           <section className="flex flex-col gap-3">
             <h2 className="heading-2">{user.plan === 'pro' ? 'Gia hạn Pro' : 'Nâng cấp Pro'}</h2>
             <p>Không giới hạn lượt in, không có dòng chữ chân trang. Thanh toán bằng mã VietQR.</p>
+            {me.trialAvailable && (
+              <button type="button" className="btn self-start" disabled={busy} onClick={trial}>
+                Dùng thử Pro 7 ngày
+              </button>
+            )}
+            <TextField label="Mã giảm giá (nếu có)" value={coupon} onChange={setCoupon} maxLength={20} />
             <div className="flex flex-wrap gap-3">
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => buy('year')}>
                 Mua 1 năm: {money(config.priceYear)}

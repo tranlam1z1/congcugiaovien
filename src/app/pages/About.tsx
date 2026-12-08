@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { TextAreaField, TextField } from '@/components/fields';
+import { useContent } from '@/core/content';
+import { Markdown } from '@/core/Markdown';
 import { SITE } from '@/core/site';
 
 const FAQ = [
@@ -68,22 +70,33 @@ function FeedbackForm() {
 }
 
 export function About() {
+  const { about, faq } = useContent().pages;
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <section className="flex flex-col gap-3">
         <h1 className="heading-1">Giới thiệu</h1>
-        <p>{SITE.description}</p>
-        <p>{SITE.tagline}.</p>
+        {about ? (
+          <Markdown text={about} />
+        ) : (
+          <>
+            <p>{SITE.description}</p>
+            <p>{SITE.tagline}.</p>
+          </>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="heading-2">Câu hỏi thường gặp</h2>
-        {FAQ.map((item) => (
-          <div key={item.question}>
-            <h3 className="font-semibold">{item.question}</h3>
-            <p>{item.answer}</p>
-          </div>
-        ))}
+        {faq ? (
+          <Markdown text={faq} />
+        ) : (
+          FAQ.map((item) => (
+            <div key={item.question}>
+              <h3 className="font-semibold">{item.question}</h3>
+              <p>{item.answer}</p>
+            </div>
+          ))
+        )}
       </section>
 
       <section id="gop-y" className="flex scroll-mt-4 flex-col gap-3">

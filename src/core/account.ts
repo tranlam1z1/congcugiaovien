@@ -22,6 +22,9 @@ export type Me = {
   } | null;
   config: Config;
   usedToday?: number;
+  trialAvailable?: boolean;
+  school?: { name: string } | null;
+  manager?: boolean;
   orders?: { code: number; period: string; amount: number; status: string; created_at: string }[];
 };
 
@@ -96,6 +99,8 @@ export function takeGuestTurn(limit: number, day = new Date().toDateString()): b
 
 /** Gọi trước khi In/Tải PDF. Trả về câu báo nếu bị chặn. */
 export async function takeTurn(me: Me, tool: ToolMeta): Promise<string | null> {
+  // Gói Trường: người quản lý xem số lượt in, nên đếm cả khi không chặn.
+  if (me.school) api('usage', {}).catch(() => {});
   if (!ENFORCE_ACCESS) return null;
   const plan = planOf(me);
   const reason = blocked(plan, me.config.access[tool.slug] ?? tool.access);
@@ -106,6 +111,7 @@ export async function takeTurn(me: Me, tool: ToolMeta): Promise<string | null> {
       : 'Bạn đã dùng hết lượt in hôm nay. Đăng nhập để có thêm lượt.';
   }
   if (plan === 'pro') return null;
+  if (me.school) return null;
   try {
     await api('usage', {});
   } catch (error) {

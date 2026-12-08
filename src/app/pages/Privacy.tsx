@@ -1,6 +1,17 @@
 import { ACCOUNTS } from '@/core/access';
+import { useContent } from '@/core/content';
+import { Markdown } from '@/core/Markdown';
 
 export function Privacy() {
+  const { privacy } = useContent().pages;
+  if (privacy) {
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <h1 className="heading-1">Quyền riêng tư</h1>
+        <Markdown text={privacy} />
+      </div>
+    );
+  }
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <h1 className="heading-1">Quyền riêng tư</h1>
@@ -19,6 +30,8 @@ export function Privacy() {
               Nếu bạn đăng nhập, máy chủ lưu email, tên, gói, đơn hàng và số lượt in mỗi ngày. Cookie
               chỉ dùng để giữ đăng nhập.
             </li>
+            <li>Nếu bạn dùng thử Pro, mã băm email được giữ lại cả khi xoá tài khoản để mỗi email chỉ thử một lần.</li>
+            <li>Nếu bạn dùng gói Trường, người quản lý trường xem được email và số lượt in của bạn.</li>
             <li>Trang đếm ẩn danh lượt mở, in và tải PDF theo công cụ và ngày.</li>
           </>
         ) : (

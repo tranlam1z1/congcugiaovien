@@ -16,6 +16,7 @@ const PrintDemo = import.meta.env.DEV ? lazy(() => import('./dev/PrintDemo')) : 
 // Tách bundle riêng, không tải với web công khai.
 const AccountPage = lazy(() => import('./account/AccountPage'));
 const AdminPage = lazy(() => import('./account/AdminPage'));
+const SchoolPage = lazy(() => import('./account/SchoolPage'));
 const loading = <p role="status">Đang tải…</p>;
 
 export function App() {
@@ -32,6 +33,7 @@ export function App() {
           <>
             <Route path="/tai-khoan" element={<Suspense fallback={loading}><AccountPage /></Suspense>} />
             <Route path="/admin" element={<Suspense fallback={loading}><AdminPage /></Suspense>} />
+            <Route path="/truong" element={<Suspense fallback={loading}><SchoolPage /></Suspense>} />
           </>
         )}
         {PrintDemo && (

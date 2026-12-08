@@ -1,9 +1,12 @@
 /** Quản trị (PRD mục 6). Quyền kiểm ở server; trang này chỉ hiển thị. */
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { NumberField, SelectField, TextField } from '@/components/fields';
 import { api, useMe, type Config, type Me } from '@/core/account';
 import { TOOLS } from '@/core/registry';
 import type { Access } from '@/core/types';
+import { ContentEditor, Coupons, Revenue } from './AdminGrowth';
+import { Library, Schools, Vocab } from './AdminSchool';
+import { Table, useAdmin } from './adminShared';
 
 const TABS = {
   overview: 'Tổng quan',
@@ -11,12 +14,20 @@ const TABS = {
   orders: 'Đơn hàng',
   feedback: 'Góp ý',
   config: 'Gói và quyền',
+  coupons: 'Mã giảm giá',
+  revenue: 'Doanh thu',
+  content: 'Thông báo và trang',
+  schools: 'Gói Trường',
+  vocab: 'Từ vựng',
+  library: 'Thư viện hình',
 };
 type Tab = keyof typeof TABS;
 
 export default function AdminPage() {
   const [tab, setTab] = useState<Tab>('overview');
-  const View = { overview: Overview, users: Users, orders: Orders, feedback: Feedback, config: Settings }[tab];
+  const View = { overview: Overview, users: Users, orders: Orders, feedback: Feedback, config: Settings,
+    coupons: Coupons, revenue: Revenue, content: ContentEditor,
+    schools: Schools, vocab: Vocab, library: Library }[tab];
   return (
     <div className="flex flex-col gap-4">
       <h1 className="heading-1">Quản trị</h1>
@@ -37,48 +48,6 @@ export default function AdminPage() {
     </div>
   );
 }
-
-function useAdmin<T>(path: string) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState('');
-  const load = useCallback(() => {
-    api<T>(path).then(
-      (next) => {
-        setData(next);
-        setError('');
-      },
-      (cause: Error) => setError(cause.message),
-    );
-  }, [path]);
-  useEffect(load, [load]);
-  const send = async (target: string, body: unknown) => {
-    try {
-      await api(target, body);
-      load();
-    } catch (cause) {
-      setError((cause as Error).message);
-    }
-  };
-  const status = error ? <p role="alert">{error}</p> : !data && <p role="status">Đang tải…</p>;
-  return { data, send, status };
-}
-
-const Table = ({ head, children }: { head: string[]; children: ReactNode }) => (
-  <div className="overflow-x-auto">
-    <table className="w-full text-left [&_td]:border-t [&_td]:border-line [&_td]:p-2 [&_td]:align-top [&_th]:p-2">
-      <thead>
-        <tr>
-          {head.map((title) => (
-            <th key={title} scope="col">
-              {title}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
-  </div>
-);
 
 function Overview() {
   const [days, setDays] = useState<'7' | '30' | '90'>('30');

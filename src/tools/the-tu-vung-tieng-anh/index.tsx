@@ -3,6 +3,7 @@ import { CheckboxField, SelectField, TextAreaField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
+import { useCustomPacks } from '@/core/vocab/custom';
 import { VOCAB } from '@/core/vocab/packs';
 import { MAX_CARDS, parseCards, PER_PAGE, sheets, toText } from './cards';
 import { CardPage } from './Pages';
@@ -17,7 +18,12 @@ export default function TheTuVungTiengAnh({ tool }: { tool: ToolMeta }) {
     () => sheets(cards, settings.perPage, settings.backs),
     [cards, settings.perPage, settings.backs],
   );
-  const pack = VOCAB.find((p) => toText(p.entries) === options.text)?.id ?? '';
+  const custom = useCustomPacks();
+  const packs = [
+    ...VOCAB.map((p) => ({ id: p.id, label: p.label, text: toText(p.entries) })),
+    ...custom.map((p, i) => ({ id: `them-${i}`, label: `Lớp ${p.grade} · ${p.topic}`, text: p.text })),
+  ];
+  const pack = packs.find((p) => p.text === options.text)?.id ?? '';
 
   return (
     <ToolLayout
@@ -40,11 +46,11 @@ export default function TheTuVungTiengAnh({ tool }: { tool: ToolMeta }) {
                 value={pack}
                 options={[
                   { value: '', label: 'Chọn một chủ đề…' },
-                  ...VOCAB.map((p) => ({ value: p.id, label: p.label })),
+                  ...packs.map((p) => ({ value: p.id, label: p.label })),
                 ]}
                 onChange={(id) => {
-                  const chosen = VOCAB.find((p) => p.id === id);
-                  if (chosen) patch({ text: toText(chosen.entries) });
+                  const chosen = packs.find((p) => p.id === id);
+                  if (chosen) patch({ text: chosen.text });
                 }}
               />
               <TextAreaField
