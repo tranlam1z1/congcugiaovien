@@ -1,6 +1,6 @@
 // Dựng sẵn HTML cho từng đường dẫn công khai (SEO).
 // Đặt SITE_URL=https://ten-mien để sinh thêm sitemap.xml, canonical và og:url.
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeServiceWorker } from './sw.mjs';
@@ -14,6 +14,26 @@ const { render, privatePaths, publicPaths, seoFor } = await import(
   pathToFileURL(path.join(serverDir, 'entry-server.js')).href
 );
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
+
+const assets = await readdir(path.join(dist, 'assets'));
+// Font giao diện tải cùng lúc với CSS, nếu không chữ đổi font sau khi vẽ và xô cả trang.
+const uiFonts = assets
+  .filter((f) => /^be-vietnam-pro-(latin|vietnamese)-[4-7]00-normal-.*.woff2$/.test(f))
+  .map((f) => `/assets/${f}`);
+
+/** Font phiếu in mà trang này dùng ngay: tải sớm, khỏi đợi chạy xong script. */
+function printFonts(html) {
+  const plain = html.replace(/&#x27;|&quot;/g, "'");
+  const used = new Set(
+    // Bỏ chính các khai báo @font-face, nếu không font nào cũng bị coi là đang dùng.
+    [...plain.replace(/@font-face\{[^}]*\}/g, '').matchAll(/(?:--print-font|font-family):\s*'?([A-Za-z][\w -]*)'?(?=[;,"])/g)].map((m) => m[1]),
+  );
+  const faces = plain.matchAll(/@font-face\{font-family:'([^']+)';[^}]*?url\('([^']+)'\)/g);
+  return [...new Set([...faces].filter((m) => used.has(m[1])).map((m) => m[2]))];
+}
+
+const preload = (url) =>
+  `<link rel="preload" href="${url}" as="font" type="font/${url.split('.').pop()}" crossorigin />`;
 
 const escape = (text) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -42,7 +62,9 @@ function head(url, seo) {
 async function page(url, file, dataPath = url) {
   const html = await render(url);
   const output = template
-    .replace(/<!--seo-start-->[\s\S]*<!--seo-end-->/, () => head(url, seoFor(url)))
+    .replace(/<!--seo-start-->[\s\S]*<!--seo-end-->/, () =>
+      [head(url, seoFor(url)), ...[...uiFonts, ...printFonts(html)].map(preload)].join('\n    '),
+    )
     .replace(
       '<div id="root"><!--app-html--></div>',
       () => `<div id="root" data-path="${dataPath}">${html}</div>`,

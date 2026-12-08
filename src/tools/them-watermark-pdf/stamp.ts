@@ -2,15 +2,7 @@
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import { pdfFontkit } from '@/core/export/fontkit';
 import { loadSource, ToolError, type Progress } from '../cong-cu-pdf-anh/pdfOps';
-
-export const POSITIONS = [
-  'tren-trai', 'tren-giua', 'tren-phai',
-  'giua-trai', 'giua', 'giua-phai',
-  'duoi-trai', 'duoi-giua', 'duoi-phai',
-] as const;
-export type Position = (typeof POSITIONS)[number];
-
-export const NUMBER_FORMATS = ['Trang {n}/{N}', '{n}/{N}', 'Trang {n}', '{n}', '- {n} -'] as const;
+import type { Position } from './positions';
 
 export type StampSettings = {
   mark: 'khong' | 'chu' | 'logo';

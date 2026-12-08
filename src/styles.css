@@ -367,3 +367,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Khối dưới màn hình đầu của trang chủ chỉ dàn trang khi sắp cuộn tới: giảm thời gian chặn khi mở. */
+#cong-cu ~ .section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
