@@ -101,7 +101,7 @@ test('không câu nào tràn cột hay tràn trang, với mọi font, dạng bà
     const module = await import('/src/core/print/fonts.ts' as string);
     return module.PRINT_FONTS.map((f: { id: string; family: string }) => [f.id, f.family]);
   });
-  expect(fonts.length).toBe(9);
+  expect(fonts.length).toBe(18);
 
   const problems: string[] = [];
   for (const [font, family] of fonts) {

@@ -111,8 +111,12 @@ test('cong-cu-pdf-anh: Web Worker và hình xem trước chạy trên bản buil
   const file = { name: 'de.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) };
 
   await page.goto('/cong-cu-pdf-anh');
-  await page.getByRole('button', { name: 'Xoay, xoá, sắp xếp trang' }).click();
   const region = page.getByRole('region', { name: 'Xoay, xoá, sắp xếp trang' });
+  // Nút có sẵn trong HTML dựng trước, bấm trước khi hydrate thì mất: bấm lại tới khi mở.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Xoay, xoá, sắp xếp trang' }).click();
+    await expect(region).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await region.getByLabel('Chọn file PDF').setInputFiles(file);
   await expect(region.locator('img[src^="data:image/jpeg"]')).toHaveCount(2);
   const wait = page.waitForEvent('download');

@@ -35,7 +35,7 @@ test('lọc nhóm nằm trên URL, chia sẻ được', async ({ page }) => {
   await expect(page).toHaveURL('/#nhom=to-mau-ve');
   await expect(grid.getByRole('article')).toHaveCount(4);
   await grid.getByRole('link', { name: 'Tất cả' }).click();
-  await expect(grid.getByRole('article')).toHaveCount(60);
+  await expect(grid.getByRole('article')).toHaveCount(62);
 });
 
 test('menu Lớp mở trang lớp xếp theo môn', async ({ page }) => {
