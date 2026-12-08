@@ -1,6 +1,9 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useMe } from '@/core/account';
+import type { PlanId, SiteConfig } from '@/core/registryConfig';
+import { useIsClient } from '@/core/useMediaQuery';
 
 type Cycle = 'month' | 'year';
 
@@ -11,6 +14,7 @@ const PRO_PRICE: Record<Cycle, { value: string; unit: string; note: string }> = 
 };
 
 type Plan = {
+  id: PlanId | 'school';
   name: string;
   kicker: string;
   price: string;
@@ -22,6 +26,7 @@ type Plan = {
 
 const plans = (cycle: Cycle): Plan[] => [
   {
+    id: 'guest',
     name: 'Khách',
     kicker: 'Trải nghiệm nhanh',
     price: '0 đ',
@@ -34,6 +39,7 @@ const plans = (cycle: Cycle): Plan[] => [
     ],
   },
   {
+    id: 'free',
     name: 'Free',
     kicker: 'Cơ bản',
     price: '0 đ',
@@ -47,6 +53,7 @@ const plans = (cycle: Cycle): Plan[] => [
     ],
   },
   {
+    id: 'pro',
     name: 'Pro',
     kicker: 'Dành cho giáo viên',
     price: PRO_PRICE[cycle].value,
@@ -63,6 +70,7 @@ const plans = (cycle: Cycle): Plan[] => [
     featured: true,
   },
   {
+    id: 'school',
     name: 'Trường học',
     kicker: 'Đơn vị giáo dục',
     price: 'Từ 2.000.000 đ',
@@ -83,6 +91,9 @@ const CYCLES: { id: Cycle; label: string }[] = [
 
 export function Pricing() {
   const [cycle, setCycle] = useState<Cycle>('year');
+  const [me] = useMe();
+  const isClient = useIsClient();
+  const names = isClient ? (me.config as SiteConfig).planNames : undefined;
 
   return (
     <section id="bang-gia" aria-labelledby="bang-gia-title" className="section band">
@@ -112,14 +123,16 @@ export function Pricing() {
         <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {plans(cycle).map((plan) => (
             <li
-              key={plan.name}
+              key={plan.id}
               className={`card flex flex-col gap-4 p-6 ${plan.featured ? 'border-2 border-accent' : ''}`}
             >
               <div>
                 <p className={plan.featured ? 'font-semibold text-accent' : 'text-muted'}>
                   {plan.kicker}
                 </p>
-                <h3 className="text-xl font-bold">{plan.name}</h3>
+                <h3 className="text-xl font-bold">
+                  {(plan.id !== 'school' && names?.[plan.id]) || plan.name}
+                </h3>
               </div>
               <div aria-live={plan.featured ? 'polite' : undefined}>
                 <p className="text-2xl font-bold tabular-nums">
@@ -136,7 +149,7 @@ export function Pricing() {
                   </li>
                 ))}
               </ul>
-              {plan.name === 'Khách' ? (
+              {plan.id === 'guest' ? (
                 <Link to="/#cong-cu" className="btn mt-auto">
                   Xem công cụ
                 </Link>
