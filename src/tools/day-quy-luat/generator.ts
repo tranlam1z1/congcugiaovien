@@ -61,5 +61,13 @@ function makeRow(rng: Rng, kind: Kind, range: number, cycles: readonly Cycle[]):
 export function generate(kinds: readonly Kind[], count: number, range: number, cycles: readonly Cycle[], seed: number) {
   const rng = createRng(seed);
   const order = rng.shuffle(kinds);
-  return Array.from({ length: count }, (_, i) => makeRow(rng, order[i % order.length]!, range, cycles));
+  const seen = new Set<string>();
+  return Array.from({ length: count }, (_, i) => {
+    const make = () => makeRow(rng, order[i % order.length]!, range, cycles);
+    let row = make();
+    // Tránh trùng câu; dạng hẹp hết câu khác nhau thì đành lặp sau một số lần thử.
+    for (let tries = 0; seen.has(JSON.stringify(row)) && tries < 30; tries++) row = make();
+    seen.add(JSON.stringify(row));
+    return row;
+  });
 }
