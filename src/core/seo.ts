@@ -1,3 +1,4 @@
+import { ACCOUNTS } from './access';
 import { GRADES } from './catalog';
 import { HOME_FAQ } from './homeFaq';
 import { getTool, TOOLS } from './registry';
@@ -18,6 +19,9 @@ export const publicPaths = () => [
   '/quyen-rieng-tu',
   ...TOOLS.map((t) => `/${t.slug}`),
 ];
+
+/** Trang riêng tư: dựng sẵn để host trả 200, không vào sitemap. */
+export const privatePaths = () => (ACCOUNTS ? ['/tai-khoan', '/admin'] : []);
 
 const withSite = (title: string) => `${title} | ${SITE.name}`;
 
@@ -45,6 +49,13 @@ export function seoFor(pathname: string): PageSeo {
     return {
       title: withSite('Quyền riêng tư'),
       description: 'Tên học sinh và file của bạn không rời khỏi trình duyệt.',
+    };
+
+  if (privatePaths().includes(path))
+    return {
+      title: withSite(path === '/admin' ? 'Quản trị' : 'Tài khoản'),
+      description: SITE.description,
+      noindex: true,
     };
 
   const grade = GRADES.find((g) => g.path === path);

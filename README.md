@@ -137,9 +137,25 @@ Form Góp ý gửi về [functions/api/gop-y.js](functions/api/gop-y.js). Cài m
 
 Đọc góp ý tại `/api/gop-y`, tên đăng nhập `admin`. Chạy `npm run dev` thì form báo chưa gửi được.
 
+## Tài khoản, gói, thanh toán, quản trị
+
+Mặc định tắt. API ở [server/api.js](server/api.js), chạy qua Pages Functions. Cài một lần:
+
+1. Chạy lại `npx wrangler d1 execute gop-y --remote --file schema.sql` để thêm bảng.
+2. Google Cloud Console: tạo OAuth client (Web), redirect URI `https://<tên-miền>/api/auth/callback`.
+3. Secret trong dự án Pages: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS` (cách nhau
+   dấu phẩy), `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`.
+4. PayOS: đặt webhook `https://<tên-miền>/api/payos/webhook`.
+5. Build với `VITE_ACCOUNTS=1` để có trang `/tai-khoan`, `/admin` và đếm lượt.
+6. Thêm `VITE_ENFORCE_ACCESS=1` để chặn theo gói, chỉ khi xong pháp lý (PRD mục 7).
+
+`/admin` kiểm quyền ở server theo `ADMIN_EMAILS`; nên bọc thêm Cloudflare Access (PRD mục 7).
+
 ## Chưa làm
 
-Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
-thanh toán và quản trị (PRD mục 6–7), font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
+Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Mục 6–7 còn: gói Trường, mã giảm giá, dùng thử Pro,
+doanh thu theo ngày, mã đăng nhập qua email, lưu nội dung, email biên nhận và nhắc gia hạn, giới hạn số đề / tên
+học sinh / Word / logo theo gói, tách bundle theo quyền, ngân hàng nội dung, thư viện hình, thông báo, trang tĩnh,
+xuất bản có phiên bản, nhật ký, vai trò biên tập viên. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
 Playwrite VN). Email liên hệ ở
 [src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

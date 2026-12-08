@@ -2,6 +2,7 @@ import { Component, memo, Suspense, useEffect, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { PinButton } from '@/components/PinButton';
 import { ToolGrid } from '@/components/ToolCard';
+import { track } from '@/core/account';
 import { getTool, getToolComponent, relatedTools } from '@/core/registry';
 import { useRecent } from '@/core/storage/useShortcuts';
 import type { ToolMeta } from '@/core/types';
@@ -18,6 +19,7 @@ function ToolView({ tool }: { tool: ToolMeta }) {
   const [, record] = useRecent();
 
   useEffect(() => record(tool.slug), [tool.slug, record]);
+  useEffect(() => track(tool.slug, 'open'), [tool.slug]);
 
   return (
     <div className="flex flex-col gap-8">

@@ -1,3 +1,5 @@
+import { ACCOUNTS } from '@/core/access';
+
 export function Privacy() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -11,7 +13,17 @@ export function Privacy() {
         <li>
           Tùy chọn, công cụ đã ghim và dùng gần đây lưu trong bộ nhớ của trình duyệt trên máy này.
         </li>
-        <li>Trang không dùng cookie quảng cáo và hiện chưa gắn công cụ phân tích truy cập.</li>
+        {ACCOUNTS ? (
+          <>
+            <li>
+              Nếu bạn đăng nhập, máy chủ lưu email, tên, gói, đơn hàng và số lượt in mỗi ngày. Cookie
+              chỉ dùng để giữ đăng nhập.
+            </li>
+            <li>Trang đếm ẩn danh lượt mở, in và tải PDF theo công cụ và ngày.</li>
+          </>
+        ) : (
+          <li>Trang không dùng cookie quảng cáo và hiện chưa gắn công cụ phân tích truy cập.</li>
+        )}
       </ul>
       <p>
         Nếu dùng máy chung, bạn xoá dữ liệu trang web trong phần cài đặt của trình duyệt sau khi
