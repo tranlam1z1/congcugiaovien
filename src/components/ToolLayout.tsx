@@ -1,5 +1,6 @@
 import { Download, Maximize, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ACCOUNTS } from '@/core/access';
 import { takeTurn, track, useMe } from '@/core/account';
 import type { PrintFontId } from '@/core/print/fonts';
 import type { Orientation, PageSize } from '@/core/print/paper';
@@ -10,6 +11,7 @@ import { CheckboxField, NumberField } from './fields';
 import { OptionPanel, type OptionGroup } from './OptionPanel';
 import { PresentStage, useFullscreen } from './PresentStage';
 import { PrintPreview } from './PrintPreview';
+import { canSave, SavedItems } from './SavedItems';
 
 export type ToolLayoutProps = {
   tool: ToolMeta;
@@ -71,7 +73,9 @@ export function ToolLayout({
     return !reason;
   };
 
-  const groups: OptionGroup[] = seed
+  const saved: OptionGroup[] =
+    ACCOUNTS && canSave(tool) ? [{ title: 'Mẫu đã lưu', content: <SavedItems tool={tool} /> }] : [];
+  const own: OptionGroup[] = seed
     ? [
         ...options,
         {
@@ -89,6 +93,7 @@ export function ToolLayout({
         },
       ]
     : options;
+  const groups = [...own, ...saved];
   const panel = <OptionPanel groups={groups} onReset={onReset} />;
 
   const downloadPdf = async () => {

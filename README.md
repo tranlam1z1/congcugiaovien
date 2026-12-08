@@ -161,11 +161,14 @@ gửi duyệt). Nhật ký và sao lưu nội dung ở `/admin`.
 Khi bật `VITE_ENFORCE_ACCESS`, In/PDF còn chặn số phiếu khác nhau (Khách 1, Free 3; thẻ bingo không giới hạn), tên học sinh in sẵn và
 logo trường; xuất Word/Excel/CSV cần gói Pro. Chỉ chặn ở trình duyệt.
 
+Lưu mẫu: người đăng nhập lưu tùy chọn công cụ (Free 10 mục, Pro 200); chạy lại lệnh ở bước 1 để thêm bảng
+`saved`. Công cụ quản lý lớp, giấy khen, bảng thi đua không có nút lưu. Chưa chia sẻ trong trường.
+
 `/admin` kiểm quyền ở server theo `ADMIN_EMAILS`; nên bọc thêm Cloudflare Access (PRD mục 7).
 
 ## Chưa làm
 
-Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Mục 6–7 còn: logo và thư viện chung của trường, mã mời, tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, lưu nội dung, email biên nhận và nhắc gia hạn, tách bundle theo quyền, 
+Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Mục 6–7 còn: logo và thư viện chung của trường, mã mời, tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, email biên nhận và nhắc gia hạn, tách bundle theo quyền, 
 xuất bản có phiên bản và gửi duyệt. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
 Playwrite VN). Email liên hệ ở
 [src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

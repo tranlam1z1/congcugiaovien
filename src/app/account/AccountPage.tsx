@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { TextField } from '@/components/fields';
 import { api, useMe, type Me } from '@/core/account';
+import { SavedList } from './SavedList';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 const date = (utc: string) => new Date(`${utc.replace(' ', 'T')}Z`).toLocaleDateString('vi-VN');
@@ -126,6 +127,8 @@ export default function AccountPage() {
               </button>
             </div>
           </section>
+
+          <SavedList />
 
           {!!me.orders?.length && (
             <section className="flex flex-col gap-3">

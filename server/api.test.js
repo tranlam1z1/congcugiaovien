@@ -241,3 +241,41 @@ describe('doanh thu và nội dung', () => {
     }
   });
 });
+
+describe('lưu nội dung', () => {
+  const save = (cookie, extra = {}) =>
+    call('/api/saved', { cookie, body: { tool: 'bingo', name: 'Con vật', data: { words: 'cat' }, ...extra } });
+  const list = async (cookie) => (await call('/api/saved', { cookie })).json();
+
+  test('Free tối đa 10 mục, xoá thì lưu được tiếp; Pro không bị chặn ở 10', async () => {
+    const cookie = await login('lan@x.vn');
+    for (let i = 0; i < 10; i++) expect((await save(cookie)).status).toBe(204);
+    expect((await save(cookie)).status).toBe(409);
+    const [item] = await list(cookie);
+    await call('/api/saved/delete', { cookie, body: { id: item.id } });
+    expect((await save(cookie)).status).toBe(204);
+    env.DB.sqlite.exec("UPDATE users SET pro_until = '2999-01-01'");
+    expect((await save(cookie)).status).toBe(204);
+  });
+
+  test('không lưu tên học sinh, người khác không đọc và không xoá được', async () => {
+    const lan = await login('lan@x.vn');
+    await save(lan, { data: { words: 'cat', students: 'An', logo: 'data:x', list: 'Bình', stars: { An: 1 } } });
+    const [item] = await list(lan);
+    expect(item).toMatchObject({ tool: 'bingo', name: 'Con vật', data: { words: 'cat' } });
+    expect(Object.keys(item.data)).toEqual(['words']);
+    const other = await login('khac@x.vn');
+    expect(await list(other)).toEqual([]);
+    await call('/api/saved/delete', { cookie: other, body: { id: item.id } });
+    expect(await list(lan)).toHaveLength(1);
+  });
+
+  test('chưa đăng nhập hoặc dữ liệu sai thì từ chối', async () => {
+    expect((await save(undefined)).status).toBe(401);
+    const cookie = await login('lan@x.vn');
+    for (const extra of [{ tool: '../x' }, { name: ' ' }, { data: 'chữ' }, { data: [1] }]) {
+      expect((await save(cookie, extra)).status).toBe(400);
+    }
+    expect((await save(cookie, { data: { words: 'a'.repeat(30_000) } })).status).toBe(413);
+  });
+});

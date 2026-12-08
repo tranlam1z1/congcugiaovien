@@ -4,6 +4,7 @@ import { HttpError, all, check, first, randomToken, reply, run, sha256, today, h
 import { applyCoupon, deleteCoupon, listCoupons, readContent, revenue, saveContent, saveCoupon, startTrial, trialAvailable } from './growth.js';
 import { exportBackup, importBackup, listAudit, logAction } from './backup.js';
 import { addImage, deleteImage, listImages, readVocab, saveVocab } from './library.js';
+import { addSaved, deleteSaved, listSaved } from './saved.js';
 import { changeSeat, deleteSchool, listSchools, managedSchools, saveSchool, schoolOf } from './school.js';
 
 export const DEFAULT_CONFIG = {
@@ -385,7 +386,7 @@ async function updateUser({ env, body, admin }) {
   } else if (body.action === 'delete') {
     // Đơn hàng giữ lại để đối soát, chỉ còn số id.
     await env.DB.batch(
-      ['sessions', 'usage', 'grants']
+      ['sessions', 'usage', 'grants', 'saved']
         .map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id))
         .concat(
           env.DB.prepare('DELETE FROM school_members WHERE email = ?').bind(user.email),
@@ -479,6 +480,9 @@ const ROUTES = {
   'GET /api/content': readContent,
   'GET /api/vocab': readVocab,
   'GET /api/library': listImages,
+  'GET /api/saved': listSaved,
+  'POST /api/saved': addSaved,
+  'POST /api/saved/delete': deleteSaved,
   'GET /api/school': managedSchools,
   'POST /api/school': changeSeat,
   'POST /api/payos/webhook': webhook,
@@ -522,7 +526,7 @@ export async function handle(request, env, fetch = globalThis.fetch) {
   try {
     const context = { request, env, url, fetch };
     const admin = url.pathname.startsWith('/api/admin/');
-    if (admin || url.pathname === '/api/school') {
+    if (admin || url.pathname === '/api/school' || url.pathname.startsWith('/api/saved')) {
       context.user = await currentUser(request, env);
       check(context.user, 401, 'Bạn cần đăng nhập.');
       if (admin) {
