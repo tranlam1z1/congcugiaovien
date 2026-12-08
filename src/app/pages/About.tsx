@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { TextAreaField, TextField } from '@/components/fields';
 import { useContent } from '@/core/content';
 import { Markdown } from '@/core/Markdown';
@@ -19,17 +19,61 @@ const FAQ = [
   },
 ];
 
+const TURNSTILE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+type Turnstile = {
+  render: (element: HTMLElement, options: Record<string, unknown>) => string;
+  remove: (id: string) => void;
+};
+
+/** Ô chống spam của Cloudflare. Mỗi token dùng một lần: đổi `key` để lấy token mới. */
+function SpamCheck({ onToken }: { onToken: (token: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let id: string | undefined;
+    const render = () => {
+      const turnstile = (window as { turnstile?: Turnstile }).turnstile;
+      if (!turnstile || !box.current || id) return;
+      id = turnstile.render(box.current, {
+        sitekey: TURNSTILE_KEY,
+        callback: onToken,
+        'expired-callback': () => onToken(''),
+      });
+    };
+    let script = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SRC}"]`);
+    if (!script) {
+      script = document.createElement('script');
+      script.src = TURNSTILE_SRC;
+      document.head.append(script);
+    }
+    script.addEventListener('load', render);
+    render();
+    return () => {
+      script.removeEventListener('load', render);
+      if (id) (window as { turnstile?: Turnstile }).turnstile?.remove(id);
+    };
+  }, [onToken]);
+  return <div ref={box} />;
+}
+
 function FeedbackForm() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
+  const [token, setToken] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (!message.trim()) {
       setStatus('Bạn viết vài dòng nội dung rồi gửi nhé.');
+      return;
+    }
+    if (TURNSTILE_KEY && !token) {
+      setStatus('Bạn chờ ô kiểm tra chống spam chạy xong rồi bấm gửi lại nhé.');
       return;
     }
     setStatus('');
@@ -38,7 +82,7 @@ function FeedbackForm() {
       const response = await fetch('/api/gop-y', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ subject, message, email }),
+        body: JSON.stringify({ subject, message, email, token }),
       });
       if (!response.ok) throw new Error(String(response.status));
       setSubject('');
@@ -47,6 +91,8 @@ function FeedbackForm() {
     } catch {
       setStatus('Chưa gửi được. Nội dung vẫn còn đây, bạn kiểm tra mạng rồi bấm gửi lại.');
     } finally {
+      setToken('');
+      setAttempt((n) => n + 1);
       setSending(false);
     }
   };
@@ -61,6 +107,7 @@ function FeedbackForm() {
         hint="Đừng ghi tên học sinh."
       />
       <TextField label="Email nếu bạn muốn được trả lời (không bắt buộc)" value={email} onChange={setEmail} />
+      {TURNSTILE_KEY && <SpamCheck key={attempt} onToken={setToken} />}
       {status && <p role="status">{status}</p>}
       <button type="submit" className="btn btn-primary self-start" disabled={sending}>
         {sending ? 'Đang gửi…' : 'Gửi góp ý'}

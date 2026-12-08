@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NumberField, TextField } from '@/components/fields';
 import { Table, useAdmin } from './adminShared';
 
-type User = { id: number; email: string; name: string; pro_until: string | null; locked: number };
+type User = { id: number; email: string; name: string; pro_until: string | null; locked: number; used_month: number };
 
 export function Users() {
   const [q, setQ] = useState('');
@@ -18,12 +18,13 @@ export function Users() {
         <TextField label="Lý do cấp" value={reason} onChange={setReason} />
       </div>
       {status}
-      <Table head={['Email', 'Tên', 'Pro đến (UTC)', 'Thao tác']}>
+      <Table head={['Email', 'Tên', 'Pro đến (UTC)', 'Lượt tháng này', 'Thao tác']}>
         {data?.map((u) => (
           <tr key={u.id}>
             <td>{u.email}</td>
             <td>{u.name}</td>
             <td>{u.pro_until ?? '—'}</td>
+            <td>{u.used_month}</td>
             <td className="flex flex-wrap gap-2">
               <button type="button" className="btn" disabled={!reason.trim()} onClick={() => act(u.id, 'grant')}>
                 Cấp Pro
