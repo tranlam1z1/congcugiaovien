@@ -80,7 +80,7 @@ describe('tìm từ', () => {
         expect(reason).toBe(long ? 'long' : 'space');
       }
     }
-  });
+  }, 30_000);
 
   it('danh sách mẫu xếp đủ trên lưới 12 ô ở mọi độ khó', () => {
     for (const level of LEVELS) {

@@ -18,6 +18,9 @@ const build = (options: Partial<Options>) => {
   return { settings, rows, ...layoutPages(rows, settings) };
 };
 
+/** Giấy ô ly 5 mm, không làm tròn theo khối như mặc định ô li 4. */
+const O_LY = { paper: 'o-ly', cell: 5 } as const;
+
 describe('dòng tập viết', () => {
   it('font viết được mọi mẫu có sẵn', () => {
     expect(font.missing(SAMPLES.map((s) => s.text).join(' '))).toEqual([]);
@@ -40,7 +43,7 @@ describe('dòng tập viết', () => {
 
   it('dòng nào cũng có mẫu đậm; câu chỉ vừa một lần thì các dòng sau để tô', () => {
     const models = (options: Partial<Options>) =>
-      build({ blanks: 0, rows: 3, ...options }).rows.map((r) => r.model);
+      build({ ...O_LY, blanks: 0, rows: 3, ...options }).rows.map((r) => r.model);
     expect(models({ text: 'a' })).toEqual([true, true, true]);
     expect(models({ text: 'Uống nước nhớ' })).toEqual([true, false, false]);
     expect(models({ text: 'a', repeat: false })).toEqual([true, false, false]);
@@ -48,7 +51,7 @@ describe('dòng tập viết', () => {
   });
 
   it('chữ cao hoặc có nét xuống thì dòng cao hơn', () => {
-    const cells = (text: string) => build({ text }).rows[0]!;
+    const cells = (text: string) => build({ ...O_LY, text }).rows[0]!;
     expect(cells('a')).toMatchObject({ cells: 3, baseline: 3 });
     expect(cells('B')).toMatchObject({ cells: 6, baseline: 6 });
     expect(cells('g')).toMatchObject({ cells: 6, baseline: 3 });
@@ -129,8 +132,8 @@ describe('dòng tập viết', () => {
     });
     expect(settings).toMatchObject({
       size: 2,
-      cell: 5,
-      paper: 'o-ly',
+      cell: 2,
+      paper: 'o-li-4',
       style: 'mo',
       fade: 90,
       rows: 1,

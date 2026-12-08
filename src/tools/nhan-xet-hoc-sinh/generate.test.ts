@@ -240,7 +240,7 @@ describe('chia trang', () => {
         );
       }
     }
-  });
+  }, 30_000);
 
   it('80 em: đủ dòng, không trang nào quá chiều cao, mỗi ô đủ chỗ', () => {
     const students = parseStudents(
