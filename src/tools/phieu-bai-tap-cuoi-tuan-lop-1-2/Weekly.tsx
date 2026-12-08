@@ -18,7 +18,7 @@ import { answersOf, exerciseBlocks } from '../phieu-luyen-tu-va-cau/blocks';
 import { generate as languageExercises, wordList, type Kind } from '../phieu-luyen-tu-va-cau/generator';
 import { answerOf as problemAnswer } from '../toan-loi-van-lop-1-3/generator';
 import type { Fraction, Part } from '../phieu-toan-lop-4-5/generator';
-import { SENTENCES, SPELLING, weeklyMath, WEEKS, WRITING, type WeekGrade } from './plan';
+import { SENTENCES, SPELLING, weeklyMath, WEEKS, withBlank, WRITING, type WeekGrade } from './plan';
 
 type Sheet = { math: Block[]; language: Block[]; answers: string[] };
 
@@ -118,7 +118,7 @@ function build(grade: WeekGrade, week: number, seed: number, large: boolean, fon
   );
   const parts = (list: Part[]) =>
     list.every((p) => typeof p === 'string') ? (
-      cell(`${list.join('')}${list.join('').includes('…') ? '' : ' = ……'}`, 2)
+      cell(withBlank(list.join('')), 2)
     ) : (
       <p className="whitespace-pre">
         {list.map((p, i) => (typeof p === 'string' ? <span key={i}>{p}</span> : <span key={i}>{fraction(p)}</span>))}

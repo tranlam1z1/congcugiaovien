@@ -61,6 +61,9 @@ export function weeklyMath(grade: WeekGrade, week: number, seed: number) {
   return { calculations, comparisons, sections: [], problems };
 }
 
+/** Thêm chỗ điền kết quả, trừ khi đề đã có chỗ chấm hoặc là đẳng thức (tìm x). */
+export const withBlank = (text: string) => (/[…=]/.test(text) ? text : `${text} = ……`);
+
 /** Lớp 1: [từ còn thiếu chữ, chữ đúng]. */
 export const SPELLING: [string, string][] = [
   ['con …á', 'c'], ['…éo co', 'k'], ['…ì lạ', 'k'], ['…à rốt', 'c'], ['…ể chuyện', 'k'], ['…ổng trường', 'c'],
