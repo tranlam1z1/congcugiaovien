@@ -2,7 +2,7 @@
 import { all, check, first, reply, run } from './http.js';
 
 // shortcut: hình PNG nằm trong D1, tối đa 60 hình; chuyển sang R2 khi cần nhiều hơn, SVG hay font.
-const MAX_IMAGES = 60;
+export const MAX_IMAGES = 60;
 const MAX_IMAGE_CHARS = 200_000;
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
 
@@ -31,7 +31,7 @@ export async function saveVocab({ env, body }) {
 export const listImages = async ({ env }) =>
   reply(200, await all(env.DB, 'SELECT id, name, source, license, data FROM library ORDER BY id DESC'));
 
-export async function addImage({ env, body }) {
+export function checkImage(body) {
   const [name, source, license] = ['name', 'source', 'license'].map((key) =>
     String(body[key] ?? '').trim().slice(0, 100),
   );
@@ -41,9 +41,14 @@ export async function addImage({ env, body }) {
     400,
     'Chỉ nhận ảnh PNG dưới 150 KB.',
   );
+  return [name, source, license, body.data];
+}
+
+export async function addImage({ env, body }) {
+  const values = checkImage(body);
   const { n } = await first(env.DB, 'SELECT count(*) AS n FROM library');
   check(n < MAX_IMAGES, 409, `Thư viện đã đủ ${MAX_IMAGES} hình, xoá bớt trước.`);
-  await run(env.DB, 'INSERT INTO library (name, source, license, data) VALUES (?, ?, ?, ?)', name, source, license, body.data);
+  await run(env.DB, 'INSERT INTO library (name, source, license, data) VALUES (?, ?, ?, ?)', ...values);
   return reply(204);
 }
 

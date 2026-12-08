@@ -4,6 +4,7 @@ import { NumberField, SelectField, TextField } from '@/components/fields';
 import { api, useMe, type Config, type Me } from '@/core/account';
 import { TOOLS } from '@/core/registry';
 import type { Access } from '@/core/types';
+import { Audit } from './AdminAudit';
 import { ContentEditor, Coupons, Revenue } from './AdminGrowth';
 import { Library, Schools, Vocab } from './AdminSchool';
 import { Table, useAdmin } from './adminShared';
@@ -20,19 +21,26 @@ const TABS = {
   schools: 'Gói Trường',
   vocab: 'Từ vựng',
   library: 'Thư viện hình',
+  audit: 'Nhật ký và sao lưu',
 };
 type Tab = keyof typeof TABS;
+// Khớp EDITOR_PATHS ở server/api.js.
+const EDITOR_TABS: Tab[] = ['feedback', 'vocab', 'library'];
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<Tab>('overview');
+  const [me] = useMe();
+  const editorOnly = !!me.user?.editor && !me.user.admin;
+  const tabs = editorOnly ? EDITOR_TABS : (Object.keys(TABS) as Tab[]);
+  const [chosen, setTab] = useState<Tab>('overview');
+  const tab = tabs.includes(chosen) ? chosen : tabs[0]!;
   const View = { overview: Overview, users: Users, orders: Orders, feedback: Feedback, config: Settings,
     coupons: Coupons, revenue: Revenue, content: ContentEditor,
-    schools: Schools, vocab: Vocab, library: Library }[tab];
+    schools: Schools, vocab: Vocab, library: Library, audit: Audit }[tab];
   return (
     <div className="flex flex-col gap-4">
       <h1 className="heading-1">Quản trị</h1>
       <nav aria-label="Mục quản trị" className="flex flex-wrap gap-2">
-        {(Object.keys(TABS) as Tab[]).map((id) => (
+        {tabs.map((id) => (
           <button
             key={id}
             type="button"

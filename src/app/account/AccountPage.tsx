@@ -100,7 +100,7 @@ export default function AccountPage() {
                   Quản lý trường
                 </Link>
               )}
-              {user.admin && (
+              {(user.admin || user.editor) && (
                 <Link to="/admin" className="btn">
                   Mở trang quản trị
                 </Link>

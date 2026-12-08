@@ -2,6 +2,7 @@
 // Không nhận dữ liệu học sinh: chỉ email, gói, đơn hàng, số lượt dùng.
 import { HttpError, all, check, first, randomToken, reply, run, sha256, today, hex } from './http.js';
 import { applyCoupon, deleteCoupon, listCoupons, readContent, revenue, saveContent, saveCoupon, startTrial, trialAvailable } from './growth.js';
+import { exportBackup, importBackup, listAudit, logAction } from './backup.js';
 import { addImage, deleteImage, listImages, readVocab, saveVocab } from './library.js';
 import { changeSeat, deleteSchool, listSchools, managedSchools, saveSchool, schoolOf } from './school.js';
 
@@ -63,8 +64,8 @@ async function readConfig(db) {
   return { ...DEFAULT_CONFIG, ...(row ? JSON.parse(row.value) : {}) };
 }
 
-const isAdmin = (env, email) =>
-  (env.ADMIN_EMAILS ?? '')
+const listed = (emails, email) =>
+  (emails ?? '')
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .includes(email.toLowerCase());
@@ -81,7 +82,7 @@ async function currentUser(request, env) {
   );
   if (!user) return user;
   const school = await schoolOf(env.DB, user.email);
-  return { ...user, school, plan: user.pro || school ? 'pro' : 'free', admin: isAdmin(env, user.email) };
+  return { ...user, school, plan: user.pro || school ? 'pro' : 'free', admin: listed(env.ADMIN_EMAILS, user.email), editor: listed(env.EDITOR_EMAILS, user.email) };
 }
 
 async function readJson(request, max = 20_000) {
@@ -208,6 +209,7 @@ async function me({ request, env }) {
       plan: user.plan,
       proUntil: user.pro_until,
       admin: user.admin,
+      editor: user.editor,
     },
   });
 }
@@ -499,6 +501,17 @@ const ROUTES = {
   'POST /api/admin/vocab': saveVocab,
   'POST /api/admin/library': addImage,
   'POST /api/admin/library/delete': deleteImage,
+  'GET /api/admin/audit': listAudit,
+  'GET /api/admin/backup': exportBackup,
+  'POST /api/admin/backup': (context) => importBackup(context, saveConfig),
+};
+
+// Biên tập viên: nội dung, thư viện, góp ý. Còn lại chỉ quản trị viên.
+const EDITOR_PATHS = ['feedback', 'vocab', 'library', 'library/delete'].map((name) => `/api/admin/${name}`);
+const BODY_LIMITS = {
+  '/api/admin/library': 400_000,
+  '/api/admin/vocab': 400_000,
+  '/api/admin/backup': 13_000_000,
 };
 
 /** `fetch` thay được khi test. */
@@ -513,18 +526,21 @@ export async function handle(request, env, fetch = globalThis.fetch) {
       context.user = await currentUser(request, env);
       check(context.user, 401, 'Bạn cần đăng nhập.');
       if (admin) {
-        check(context.user.admin, 403, 'Chỉ dành cho quản trị viên.');
+        const allowed = context.user.admin || (context.user.editor && EDITOR_PATHS.includes(url.pathname));
+        check(allowed, 403, 'Chỉ dành cho quản trị viên.');
         context.admin = context.user;
       }
     }
     if (request.method === 'POST') {
       // Chống CSRF: trang khác không gửi được JSON nếu không qua CORS.
       check(request.headers.get('content-type')?.startsWith('application/json'), 415, 'Chỉ nhận JSON.');
-      // Ảnh thư viện và ngân hàng từ vựng lớn hơn các body khác.
-      const large = url.pathname === '/api/admin/library' || url.pathname === '/api/admin/vocab';
-      context.body = await readJson(request, large ? 400_000 : 20_000);
+      context.body = await readJson(request, BODY_LIMITS[url.pathname]);
     }
-    return await route(context);
+    const response = await route(context);
+    if (admin && request.method === 'POST') {
+      await logAction(env.DB, context.user.email, url.pathname.slice('/api/admin/'.length), context.body);
+    }
+    return response;
   } catch (error) {
     if (error instanceof HttpError) return reply(error.status, { error: error.message });
     console.error(error);
