@@ -127,9 +127,19 @@ TODO(pdf-server): bản trả phí có thể dựng PDF trên server bằng Play
 `npm run build` sinh `dist/sw.js` ([sw.mjs](scripts/sw.mjs)) tải sẵn toàn bộ bản build sau lần mở
 đầu. Chỉ chạy ở bản build, trên `localhost` hoặc HTTPS. Bản mới có hiệu lực sau khi đóng hết thẻ.
 
+## Góp ý (Cloudflare Pages + D1)
+
+Form Góp ý gửi về [functions/api/gop-y.js](functions/api/gop-y.js). Cài một lần:
+
+1. `npx wrangler d1 create gop-y`
+2. `npx wrangler d1 execute gop-y --remote --file schema.sql`
+3. Trong dự án Pages: thêm binding D1 tên `DB` và secret `ADMIN_PASSWORD`, rồi deploy lại.
+
+Đọc góp ý tại `/api/gop-y`, tên đăng nhập `admin`. Chạy `npm run dev` thì form báo chưa gửi được.
+
 ## Chưa làm
 
 Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Còn tài khoản, gói,
 thanh toán và quản trị (PRD mục 6–7), font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
-Playwrite VN). Email liên hệ để trống trong
-[src/core/site.ts](src/core/site.ts) nên form Góp ý chưa bật.
+Playwrite VN). Email liên hệ ở
+[src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

@@ -4,7 +4,10 @@ export function Privacy() {
       <h1 className="heading-1">Quyền riêng tư</h1>
       <ul className="list-disc pl-6">
         <li>Công cụ chạy ngay trên trình duyệt của bạn.</li>
-        <li>Tên học sinh, nội dung bạn nhập và file bạn chọn không được gửi lên máy chủ.</li>
+        <li>Tên học sinh, nội dung bạn nhập vào công cụ và file bạn chọn không được gửi lên máy chủ.</li>
+        <li>
+          Khi bạn bấm “Gửi góp ý”, tiêu đề, nội dung và email (nếu bạn điền) được lưu trên máy chủ.
+        </li>
         <li>
           Tùy chọn, công cụ đã ghim và dùng gần đây lưu trong bộ nhớ của trình duyệt trên máy này.
         </li>
