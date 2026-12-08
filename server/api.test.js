@@ -166,3 +166,78 @@ describe('quản trị', () => {
 test('POST không phải JSON bị từ chối (CSRF)', async () => {
   expect((await call('/api/auth/logout', { body: {}, type: 'text/plain' })).status).toBe(415);
 });
+
+describe('dùng thử và mã giảm giá', () => {
+  const payos = async () => Response.json({ data: { checkoutUrl: 'https://pay.payos.vn/x' } });
+  const userId = (email) => env.DB.sqlite.prepare('SELECT id FROM users WHERE email = ?').get(email).id;
+  const coupon = (admin, extra) =>
+    call('/api/admin/coupons', {
+      cookie: admin,
+      body: { code: 'tet2027', percent: 50, amount: 0, expires: '', maxUses: 1, period: '', ...extra },
+    });
+  const buy = (cookie, extra) =>
+    call('/api/orders', { cookie, body: { period: 'month', ...extra }, fetch: payos });
+
+  test('dùng thử 7 ngày đúng một lần, xoá tài khoản rồi tạo lại cũng không được thêm', async () => {
+    const admin = await login('chu@x.vn');
+    let cookie = await login('lan@x.vn');
+    expect((await me(cookie)).trialAvailable).toBe(true);
+    expect((await call('/api/trial', { cookie, body: {} })).status).toBe(204);
+    expect((await me(cookie)).user.plan).toBe('pro');
+    expect((await call('/api/trial', { cookie, body: {} })).status).toBe(409);
+    await call('/api/admin/users', { cookie: admin, body: { id: userId('lan@x.vn'), action: 'delete' } });
+    cookie = await login('lan@x.vn');
+    expect((await me(cookie)).trialAvailable).toBe(false);
+  });
+
+  test('mã giảm đúng tiền, hết lượt sau khi đơn đã trả', async () => {
+    const admin = await login('chu@x.vn');
+    expect((await coupon(admin)).status).toBe(204);
+    const cookie = await login('lan@x.vn');
+    expect((await buy(cookie, { coupon: ' Tet2027 ' })).status).toBe(200);
+    const [order] = (await me(cookie)).orders;
+    expect(order.amount).toBe(24500);
+    const data = { orderCode: order.code, amount: 24500, code: '00' };
+    await call('/api/payos/webhook', { body: { data, signature: await hmac('checksum', signingString(data)) } });
+    expect((await buy(cookie, { coupon: 'TET2027' })).status).toBe(400);
+  });
+
+  test('mã sai, hết hạn, sai kỳ bị từ chối; chỉ admin tạo được mã', async () => {
+    const admin = await login('chu@x.vn');
+    const cookie = await login('lan@x.vn');
+    expect((await coupon(cookie)).status).toBe(403);
+    expect((await coupon(admin, { percent: 100 })).status).toBe(400);
+    expect((await coupon(admin, { percent: 10, amount: 1000 })).status).toBe(400);
+    expect((await buy(cookie, { coupon: 'KHONGCO' })).status).toBe(400);
+    await coupon(admin, { code: 'CU', expires: '2000-01-01' });
+    await coupon(admin, { code: 'NAM', period: 'year' });
+    expect((await buy(cookie, { coupon: 'CU' })).status).toBe(400);
+    expect((await buy(cookie, { coupon: 'NAM' })).status).toBe(400);
+  });
+});
+
+describe('doanh thu và nội dung', () => {
+  test('doanh thu chỉ tính đơn đã trả', async () => {
+    const admin = await login('chu@x.vn');
+    env.DB.sqlite.exec(`INSERT INTO orders (code, user_id, period, amount, status, paid_at)
+      VALUES (1, 1, 'month', 49000, 'paid', datetime('now')), (2, 1, 'month', 49000, 'pending', NULL)`);
+    const data = await (await call('/api/admin/revenue', { cookie: admin })).json();
+    expect(data.days).toEqual([{ day: expect.any(String), orders: 1, amount: 49000 }]);
+    expect(data.totals).toMatchObject({ newUsers: 1, paying: 1, users: 1, expiring: 0 });
+  });
+
+  test('thông báo và trang tĩnh: admin lưu, ai cũng đọc; link lạ bị từ chối', async () => {
+    const admin = await login('chu@x.vn');
+    const body = {
+      notice: { text: 'Đã có phiếu ôn Tết', link: '/phieu-on-tet', from: '', to: '' },
+      pages: { about: '## Chào', privacy: '', faq: '' },
+    };
+    expect((await call('/api/admin/content', { body })).status).toBe(401);
+    expect((await call('/api/admin/content', { cookie: admin, body })).status).toBe(204);
+    expect(await (await call('/api/content')).json()).toEqual(body);
+    for (const link of ['javascript:alert(1)', '//xau.vn', '/\\xau.vn']) {
+      const bad = { ...body, notice: { ...body.notice, link } };
+      expect((await call('/api/admin/content', { cookie: admin, body: bad })).status).toBe(400);
+    }
+  });
+});

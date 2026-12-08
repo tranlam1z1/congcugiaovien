@@ -1,6 +1,9 @@
 // API tài khoản, gói, thanh toán và quản trị (PRD mục 6, 7). Chạy trên Cloudflare Pages Functions + D1.
 // Không nhận dữ liệu học sinh: chỉ email, gói, đơn hàng, số lượt dùng.
-// shortcut: một file cho cả API, tách theo nhóm khi thêm gói Trường hay mã giảm giá.
+import { HttpError, all, check, first, randomToken, reply, run, sha256, today, hex } from './http.js';
+import { applyCoupon, deleteCoupon, listCoupons, readContent, revenue, saveContent, saveCoupon, startTrial, trialAvailable } from './growth.js';
+import { addImage, deleteImage, listImages, readVocab, saveVocab } from './library.js';
+import { changeSeat, deleteSchool, listSchools, managedSchools, saveSchool, schoolOf } from './school.js';
 
 export const DEFAULT_CONFIG = {
   priceMonth: 49000,
@@ -15,26 +18,6 @@ const SESSION_DAYS = 30;
 const MAX_SESSIONS = 3;
 const FEEDBACK_STATUSES = ['moi', 'dang-xu-ly', 'xong', 'bo-qua'];
 const SLUG = /^[a-z0-9-]{1,60}$/;
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-const check = (ok, status, message) => {
-  if (!ok) throw new HttpError(status, message);
-};
-
-const reply = (status, body, headers = {}) =>
-  new Response(body === undefined ? null : JSON.stringify(body), {
-    status,
-    headers: {
-      'cache-control': 'no-store',
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...headers,
-    },
-  });
 
 const redirect = (location, cookies = []) => {
   const headers = new Headers({ location, 'cache-control': 'no-store' });
@@ -51,10 +34,6 @@ const readCookie = (request, name) =>
     ?.split(/;\s*/)
     .find((part) => part.startsWith(`${name}=`))
     ?.slice(name.length + 1);
-
-const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
-const randomToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-const sha256 = async (text) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 
 export async function hmac(key, text) {
   const encoder = new TextEncoder();
@@ -79,13 +58,6 @@ export const signingString = (data) =>
     })
     .join('&');
 
-const all = async (db, sql, ...values) => (await db.prepare(sql).bind(...values).all()).results;
-const first = (db, sql, ...values) => db.prepare(sql).bind(...values).first();
-const run = (db, sql, ...values) => db.prepare(sql).bind(...values).run();
-
-/** Ngày theo giờ Việt Nam, để lượt dùng đặt lại lúc nửa đêm. */
-const today = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-
 async function readConfig(db) {
   const row = await first(db, "SELECT value FROM settings WHERE key = 'config'");
   return { ...DEFAULT_CONFIG, ...(row ? JSON.parse(row.value) : {}) };
@@ -107,12 +79,14 @@ async function currentUser(request, env) {
      WHERE s.token = ? AND s.expires_at > datetime('now') AND u.locked = 0`,
     await sha256(token),
   );
-  return user && { ...user, plan: user.pro ? 'pro' : 'free', admin: isAdmin(env, user.email) };
+  if (!user) return user;
+  const school = await schoolOf(env.DB, user.email);
+  return { ...user, school, plan: user.pro || school ? 'pro' : 'free', admin: isAdmin(env, user.email) };
 }
 
-async function readJson(request) {
+async function readJson(request, max = 20_000) {
   const raw = await request.text();
-  check(raw.length <= 20_000, 413, 'Nội dung quá lớn.');
+  check(raw.length <= max, 413, 'Nội dung quá lớn.');
   try {
     const data = JSON.parse(raw);
     check(data && typeof data === 'object', 400, 'Dữ liệu không hợp lệ.');
@@ -225,6 +199,9 @@ async function me({ request, env }) {
     config,
     orders,
     usedToday: used?.n ?? 0,
+    trialAvailable: await trialAvailable(env.DB, user),
+    school: user.school,
+    manager: !!(await first(env.DB, 'SELECT 1 AS yes FROM schools WHERE manager = ?', user.email)),
     user: {
       email: user.email,
       name: user.name,
@@ -277,7 +254,8 @@ async function createOrder({ request, env, url, body, fetch }) {
   check(body.period === 'month' || body.period === 'year', 400, 'Kỳ hạn không hợp lệ.');
   check(env.PAYOS_CLIENT_ID && env.PAYOS_CHECKSUM_KEY, 503, 'Chưa mở thanh toán.');
   const config = await readConfig(env.DB);
-  const amount = body.period === 'year' ? config.priceYear : config.priceMonth;
+  const price = body.period === 'year' ? config.priceYear : config.priceMonth;
+  const { amount, coupon } = await applyCoupon(env.DB, body.coupon, body.period, price);
   const code = Date.now() * 100 + (crypto.getRandomValues(new Uint8Array(1))[0] % 100);
   await run(
     env.DB,
@@ -287,6 +265,7 @@ async function createOrder({ request, env, url, body, fetch }) {
     body.period,
     amount,
   );
+  if (coupon) await run(env.DB, 'INSERT INTO order_coupons (order_code, coupon) VALUES (?, ?)', code, coupon);
   const payment = {
     orderCode: code,
     amount,
@@ -378,7 +357,7 @@ async function listUsers({ env, url }) {
 }
 
 async function updateUser({ env, body, admin }) {
-  const user = await first(env.DB, 'SELECT id FROM users WHERE id = ?', body.id);
+  const user = await first(env.DB, 'SELECT id, email FROM users WHERE id = ?', body.id);
   check(user, 404, 'Không thấy người dùng.');
   if (body.action === 'grant') {
     const days = Number(body.days);
@@ -406,7 +385,10 @@ async function updateUser({ env, body, admin }) {
     await env.DB.batch(
       ['sessions', 'usage', 'grants']
         .map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id))
-        .concat(env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id)),
+        .concat(
+          env.DB.prepare('DELETE FROM school_members WHERE email = ?').bind(user.email),
+          env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+        ),
     );
   } else {
     check(false, 400, 'Thao tác lạ.');
@@ -487,6 +469,16 @@ const ROUTES = {
   'POST /api/usage': useOnce,
   'POST /api/event': event,
   'POST /api/orders': createOrder,
+  'POST /api/trial': async (context) => {
+    const user = await currentUser(context.request, context.env);
+    check(user, 401, 'Bạn cần đăng nhập.');
+    return startTrial(context.env.DB, user);
+  },
+  'GET /api/content': readContent,
+  'GET /api/vocab': readVocab,
+  'GET /api/library': listImages,
+  'GET /api/school': managedSchools,
+  'POST /api/school': changeSeat,
   'POST /api/payos/webhook': webhook,
   'GET /api/admin/overview': overview,
   'GET /api/admin/users': listUsers,
@@ -496,6 +488,17 @@ const ROUTES = {
   'GET /api/admin/feedback': listFeedback,
   'POST /api/admin/feedback': setFeedbackStatus,
   'POST /api/admin/config': saveConfig,
+  'GET /api/admin/coupons': listCoupons,
+  'POST /api/admin/coupons': saveCoupon,
+  'POST /api/admin/coupons/delete': deleteCoupon,
+  'GET /api/admin/revenue': revenue,
+  'POST /api/admin/content': saveContent,
+  'GET /api/admin/schools': listSchools,
+  'POST /api/admin/schools': saveSchool,
+  'POST /api/admin/schools/delete': deleteSchool,
+  'POST /api/admin/vocab': saveVocab,
+  'POST /api/admin/library': addImage,
+  'POST /api/admin/library/delete': deleteImage,
 };
 
 /** `fetch` thay được khi test. */
@@ -505,15 +508,21 @@ export async function handle(request, env, fetch = globalThis.fetch) {
   if (!route) return reply(404);
   try {
     const context = { request, env, url, fetch };
+    const admin = url.pathname.startsWith('/api/admin/');
+    if (admin || url.pathname === '/api/school') {
+      context.user = await currentUser(request, env);
+      check(context.user, 401, 'Bạn cần đăng nhập.');
+      if (admin) {
+        check(context.user.admin, 403, 'Chỉ dành cho quản trị viên.');
+        context.admin = context.user;
+      }
+    }
     if (request.method === 'POST') {
       // Chống CSRF: trang khác không gửi được JSON nếu không qua CORS.
       check(request.headers.get('content-type')?.startsWith('application/json'), 415, 'Chỉ nhận JSON.');
-      context.body = await readJson(request);
-    }
-    if (url.pathname.startsWith('/api/admin/')) {
-      const user = await currentUser(request, env);
-      check(user?.admin, user ? 403 : 401, 'Chỉ dành cho quản trị viên.');
-      context.admin = user;
+      // Ảnh thư viện và ngân hàng từ vựng lớn hơn các body khác.
+      const large = url.pathname === '/api/admin/library' || url.pathname === '/api/admin/vocab';
+      context.body = await readJson(request, large ? 400_000 : 20_000);
     }
     return await route(context);
   } catch (error) {

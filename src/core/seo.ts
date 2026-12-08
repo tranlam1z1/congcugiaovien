@@ -21,7 +21,7 @@ export const publicPaths = () => [
 ];
 
 /** Trang riêng tư: dựng sẵn để host trả 200, không vào sitemap. */
-export const privatePaths = () => (ACCOUNTS ? ['/tai-khoan', '/admin'] : []);
+export const privatePaths = () => (ACCOUNTS ? ['/tai-khoan', '/admin', '/truong'] : []);
 
 const withSite = (title: string) => `${title} | ${SITE.name}`;
 
@@ -53,7 +53,7 @@ export function seoFor(pathname: string): PageSeo {
 
   if (privatePaths().includes(path))
     return {
-      title: withSite(path === '/admin' ? 'Quản trị' : 'Tài khoản'),
+      title: withSite(path === '/admin' ? 'Quản trị' : path === '/truong' ? 'Quản lý trường' : 'Tài khoản'),
       description: SITE.description,
       noindex: true,
     };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
+import { activeNotice, useContent } from '@/core/content';
 import { seoFor } from '@/core/seo';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -50,6 +51,23 @@ function usePageChange() {
   return main;
 }
 
+function NoticeBanner() {
+  const day = new Date().toLocaleDateString('sv-SE');
+  const notice = activeNotice(useContent().notice, day);
+  if (!notice) return null;
+  return (
+    <p className="border-b border-line bg-surface px-4 py-2 text-center font-medium">
+      {notice.link ? (
+        <a href={notice.link} className="underline">
+          {notice.text}
+        </a>
+      ) : (
+        notice.text
+      )}
+    </p>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   useSearchShortcut();
   const main = usePageChange();
@@ -68,6 +86,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Bỏ qua tới nội dung
       </a>
       <Header />
+      {fullWidth && <NoticeBanner />}
       <main
         ref={main}
         id="noi-dung"
