@@ -90,3 +90,11 @@ export async function changeSeat({ env, body, user }) {
   check(member.school_id === school.id, 409, 'Email này đang thuộc trường khác.');
   return reply(204);
 }
+
+export const routes = {
+  'GET /api/school': managedSchools,
+  'POST /api/school': changeSeat,
+  'GET /api/admin/schools': listSchools,
+  'POST /api/admin/schools': saveSchool,
+  'POST /api/admin/schools/delete': deleteSchool,
+};

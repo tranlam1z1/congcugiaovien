@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const DEV = 'http://localhost:5173';
-const PREVIEW = 'http://localhost:4173';
+// Mỗi git worktree đặt cổng riêng, nếu không sẽ dùng lại máy chủ (và code) của worktree khác.
+const DEV_PORT = process.env.DEV_PORT || '5173';
+const PREVIEW_PORT = process.env.PREVIEW_PORT || '4173';
+const DEV = `http://localhost:${DEV_PORT}`;
+const PREVIEW = `http://localhost:${PREVIEW_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -23,9 +26,9 @@ export default defineConfig({
     { name: 'build', testMatch: /build\.spec/, use: { baseURL: PREVIEW } },
   ],
   webServer: [
-    { command: 'npm run dev -- --port 5173 --strictPort', url: DEV, reuseExistingServer: true },
+    { command: `npm run dev -- --port ${DEV_PORT} --strictPort`, url: DEV, reuseExistingServer: true },
     {
-      command: 'npm run preview -- --port 4173 --strictPort',
+      command: `npm run preview -- --port ${PREVIEW_PORT} --strictPort`,
       url: PREVIEW,
       reuseExistingServer: true,
     },
