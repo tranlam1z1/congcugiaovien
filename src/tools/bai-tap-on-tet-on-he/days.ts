@@ -37,13 +37,15 @@ const WORDS = ['trường', 'sách', 'hoa', 'bạn', 'nhà', 'chim', 'trăng', '
 
 function game(rng: Rng, grade: Grade, day: number) {
   if (day % 2 === 0) {
-    const rows = Array.from({ length: 3 }, () => {
+    // Khóa theo đề bài để ba dãy không trùng nhau.
+    const rows = new Map<string, string>();
+    while (rows.size < 3) {
       const step = rng.int(grade === 1 ? 1 : 2, grade === 1 ? 2 : grade * 3);
       const start = rng.int(1, grade === 1 ? 8 : grade * 10);
       const numbers = Array.from({ length: 6 }, (_, i) => start + i * step);
-      return { text: `${numbers.slice(0, 4).join(', ')}, ……, ……`, answer: numbers.slice(4).join(', ') };
-    });
-    return { title: 'Đố vui: viết tiếp hai số vào dãy.', rows };
+      rows.set(`${numbers.slice(0, 4).join(', ')}, ……, ……`, numbers.slice(4).join(', '));
+    }
+    return { title: 'Đố vui: viết tiếp hai số vào dãy.', rows: [...rows].map(([text, answer]) => ({ text, answer })) };
   }
   const rows = rng.shuffle(WORDS).slice(0, 3).map((word) => ({
     text: `${scramble([...word], rng.int(1, 1e9)).join(' / ')}  →  ………………`,
