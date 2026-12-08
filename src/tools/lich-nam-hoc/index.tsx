@@ -5,7 +5,7 @@ import { A4Page } from '@/core/print/A4Page';
 import { FitLine } from '@/core/print/FitLine';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
-import { addDays, customEvents, holidays, keyOf, schoolWeeks, utc, type Event } from './calendar';
+import { addDays, customEvents, holidays, keyOf, parseDay, schoolWeeks, utc, type Event } from './calendar';
 
 const DEFAULTS = {
   year: 2026,
@@ -73,8 +73,7 @@ export default function LichNamHoc({ tool }: { tool: ToolMeta }) {
   const before = intIn(options.before, 0, 14, 5);
   const after = intIn(options.after, 1, 14, 5);
   const layout = oneOf(options.layout, ['nam', 'thang'] as const, 'nam');
-  const [openDay, openMonth] = options.opening.split('/').map(Number);
-  const opening = openDay && openMonth ? utc(year, openMonth, openDay) : utc(year, 9, 5);
+  const opening = parseDay(options.opening, year) ?? utc(year, 9, 5);
 
   const all = [...holidays(year, before, after), ...customEvents(linesOf(options.events).slice(0, 30), year), { date: opening, name: 'Khai giảng', off: false }];
   const events = new Map<string, Event[]>();

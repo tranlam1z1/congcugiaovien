@@ -23,22 +23,32 @@ export function holidays(year: number, before: number, after: number): Event[] {
   ];
 }
 
+/** "ngày/tháng" thành ngày UTC; ngày không tồn tại (31/02) trả về undefined. */
+export function parseDay(text: string, year: number) {
+  const match = /^\s*(\d{1,2})\/(\d{1,2})\s*$/.exec(text);
+  if (!match) return undefined;
+  const [day, month] = [Number(match[1]), Number(match[2])];
+  const date = utc(year, month, day);
+  return date.getUTCDate() === day && date.getUTCMonth() === month - 1 ? date : undefined;
+}
+
 /** "20/11 | Ngày Nhà giáo": tháng 9–12 thuộc năm đầu, còn lại thuộc năm sau. */
 export function customEvents(lines: string[], year: number): Event[] {
   return lines.flatMap((line) => {
-    const match = /^(\d{1,2})\/(\d{1,2})\s*[|:-]?\s*(.+)$/.exec(line);
+    const match = /^(\d{1,2}\/(\d{1,2}))\s*[|:-]?\s*(.+)$/.exec(line);
     if (!match) return [];
     const [, day, month, name] = match;
-    const m = Number(month);
-    if (m < 1 || m > 12) return [];
-    return [{ date: utc(m >= 9 ? year : year + 1, m, Number(day)), name: name!.slice(0, 40), off: false }];
+    const date = parseDay(day!, Number(month) >= 9 ? year : year + 1);
+    return date ? [{ date, name: name!.slice(0, 40), off: false }] : [];
   });
 }
 
 /** Số tuần học theo thứ Hai đầu tuần; tuần nghỉ cả năm ngày không đánh số. */
 export function schoolWeeks(opening: Date, offDays: Set<string>, total = 35) {
   const weeks = new Map<string, number>();
-  let monday = mondayOf(opening);
+  // Khai giảng cuối tuần thì tuần 1 là tuần sau.
+  const weekend = opening.getUTCDay() % 6 === 0;
+  let monday = mondayOf(addDays(opening, weekend ? 2 : 0));
   for (let guard = 0; weeks.size < total && guard < 52; guard++, monday = addDays(monday, 7)) {
     const allOff = [0, 1, 2, 3, 4].every((i) => offDays.has(keyOf(addDays(monday, i))));
     if (!allOff) weeks.set(keyOf(monday), weeks.size + 1);

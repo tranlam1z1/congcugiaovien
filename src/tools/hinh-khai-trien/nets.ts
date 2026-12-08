@@ -108,8 +108,8 @@ function pyramid(a: number, h: number): Net {
   corners.forEach((corner, i) => {
     const next = corners[(i + 1) % 4]!;
     cut.push([corner, apexes[i]!]);
-    // Ba mặt có mép dán, mặt cuối chỉ cắt thẳng.
-    cut.push(i < 3 ? tab(apexes[i]!, next) : [apexes[i]!, next]);
+    // Bốn cạnh bên cần bốn mép dán.
+    cut.push(tab(apexes[i]!, next));
   });
   return { cut, fold: [[...corners, [0, 0]]], circles: [] };
 }
