@@ -10,7 +10,7 @@ const dist = path.join(root, 'dist');
 const serverDir = path.join(root, 'dist-ssr');
 const siteUrl = process.env.SITE_URL?.replace(/\/+$/, '');
 
-const { render, publicPaths, seoFor } = await import(
+const { render, privatePaths, publicPaths, seoFor } = await import(
   pathToFileURL(path.join(serverDir, 'entry-server.js')).href
 );
 const template = await readFile(path.join(dist, 'index.html'), 'utf8');
@@ -56,6 +56,7 @@ async function page(url, file, dataPath = url) {
 const paths = publicPaths();
 // "/phieu-toan" ghi thành phieu-toan.html: host tĩnh phục vụ không cần dấu / cuối.
 for (const url of paths) await page(url, url === '/' ? 'index.html' : `${url.slice(1)}.html`);
+for (const url of privatePaths()) await page(url, `${url.slice(1)}.html`);
 // Đường dẫn lạ nhận 404.html; data-path rỗng để trình duyệt vẽ lại theo URL thật.
 await page('/404', '404.html', '');
 

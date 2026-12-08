@@ -1,5 +1,6 @@
 import { Download, Maximize, Printer, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { takeTurn, track, useMe } from '@/core/account';
 import type { PrintFontId } from '@/core/print/fonts';
 import type { Orientation, PageSize } from '@/core/print/paper';
 import { randomSeed } from '@/core/rng';
@@ -60,6 +61,15 @@ export function ToolLayout({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [me] = useMe();
+
+  /** Kiểm quyền và trừ lượt trước khi xuất; `false` là bị chặn. */
+  const allow = async (kind: 'print' | 'pdf') => {
+    const reason = await takeTurn(me, tool);
+    setError(reason);
+    if (!reason) track(tool.slug, kind);
+    return !reason;
+  };
 
   const groups: OptionGroup[] = seed
     ? [
@@ -82,8 +92,8 @@ export function ToolLayout({
   const panel = <OptionPanel groups={groups} onReset={onReset} />;
 
   const downloadPdf = async () => {
+    if (!(await allow('pdf'))) return;
     setExporting(true);
-    setError(null);
     try {
       await beforePrint?.();
       const { exportPdf } = await import('@/core/export/exportPdf');
@@ -99,6 +109,7 @@ export function ToolLayout({
   };
 
   const printNow = async () => {
+    if (!(await allow('print'))) return;
     // Font chưa tải xong thì bản in thiếu chữ hoặc sai font.
     try {
       await beforePrint?.();

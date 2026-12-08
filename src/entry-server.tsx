@@ -4,7 +4,7 @@ import { renderToPipeableStream } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import { App } from './app/App';
 
-export { publicPaths, seoFor } from './core/seo';
+export { privatePaths, publicPaths, seoFor } from './core/seo';
 
 /** Dựng HTML của một đường dẫn, đợi cả các công cụ tải bằng React.lazy. */
 export function render(url: string) {

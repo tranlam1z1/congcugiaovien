@@ -1,8 +1,9 @@
-import { ChevronDown, Moon, NotebookPen, Sun } from 'lucide-react';
+import { ChevronDown, CircleUser, Moon, NotebookPen, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { SearchBox } from '@/components/SearchBox';
 import { GRADES, GROUPS } from '@/core/catalog';
+import { ACCOUNTS } from '@/core/access';
 import { SITE } from '@/core/site';
 
 function Menu({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -145,6 +146,16 @@ export function Header() {
             ))}
           </Menu>
           <ThemeToggle />
+          {ACCOUNTS && (
+            <Link
+              to="/tai-khoan"
+              className="btn btn-icon border-transparent bg-transparent"
+              aria-label="Tài khoản"
+              title="Tài khoản"
+            >
+              <CircleUser aria-hidden className="size-5" />
+            </Link>
+          )}
         </nav>
       </div>
     </header>

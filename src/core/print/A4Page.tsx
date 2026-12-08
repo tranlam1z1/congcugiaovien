@@ -1,4 +1,6 @@
 import { useContext, type ReactNode } from 'react';
+import { ENFORCE_ACCESS } from '../access';
+import { Watermark } from './Watermark';
 import { DEFAULT_MARGIN_MM } from './paper';
 import { PageContext } from './PrintSheet';
 
@@ -32,6 +34,7 @@ export function A4Page({
       style={{ width: `${width}mm`, height: `${height}mm`, padding: `${margin}mm` }}
     >
       {children}
+      {ENFORCE_ACCESS && <Watermark />}
     </div>
   );
 }
