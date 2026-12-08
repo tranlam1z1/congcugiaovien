@@ -3,6 +3,7 @@ import { COMMON_DEFAULTS } from '@/components/commonOptions';
 import { NumberField, SelectField, TextAreaField, TextField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
 import { saveFile } from '@/core/download';
+import { officeBlocked, useMe } from '@/core/account';
 import { DOCX_TYPE } from '@/core/export/docx';
 import { A4Page } from '@/core/print/A4Page';
 import { packBlocks, type Block } from '@/core/print/BlockPages';
@@ -69,6 +70,7 @@ function Row({ cells, height, bold }: { cells: { text: string[]; width: number; 
 
 export default function MaTran({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
+  const [me] = useMe();
   const topics = toTopics(options.topics);
   const raw = { ...DEFAULTS.points, ...options.points };
   const points = { nb: parsePoints(raw.nb), th: parsePoints(raw.th), vd: parsePoints(raw.vd) };
@@ -145,7 +147,11 @@ export default function MaTran({ tool }: { tool: ToolMeta }) {
         <button
           type="button"
           className="btn"
-          onClick={() => saveFile(`${tool.slug}.docx`, matrixDocx(info, topics, points), DOCX_TYPE)}
+          onClick={() => {
+            const reason = officeBlocked(me);
+            if (reason) return window.alert(reason);
+            saveFile(`${tool.slug}.docx`, matrixDocx(info, topics, points), DOCX_TYPE);
+          }}
         >
           <FileText aria-hidden className="size-5" />
           Xuất Word
