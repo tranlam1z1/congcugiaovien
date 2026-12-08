@@ -1,8 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import { GRADES } from '@/core/catalog';
 import { ACCOUNTS } from '@/core/access';
 import { Layout } from './Layout';
+import { Pricing } from './landing/Pricing';
 import { About } from './pages/About';
 import { GradePage } from './pages/GradePage';
 import { Home } from './pages/Home';
@@ -29,9 +30,25 @@ export function App() {
         ))}
         <Route path="/gioi-thieu" element={<About />} />
         <Route path="/quyen-rieng-tu" element={<Privacy />} />
+        <Route
+          path="/bang-gia"
+          element={
+            <>
+              <h1 className="sr-only">Bảng giá</h1>
+              <Pricing />
+              {ACCOUNTS && (
+                <Link to="/thanh-toan" className="btn btn-primary mx-auto flex w-fit">
+                  Nâng cấp Pro
+                </Link>
+              )}
+            </>
+          }
+        />
         {ACCOUNTS && (
           <>
-            <Route path="/tai-khoan" element={<Suspense fallback={loading}><AccountPage /></Suspense>} />
+            {['/tai-khoan', '/dang-nhap', '/thanh-toan'].map((path) => (
+              <Route key={path} path={path} element={<Suspense fallback={loading}><AccountPage /></Suspense>} />
+            ))}
             <Route path="/admin" element={<Suspense fallback={loading}><AdminPage /></Suspense>} />
             <Route path="/truong" element={<Suspense fallback={loading}><SchoolPage /></Suspense>} />
           </>

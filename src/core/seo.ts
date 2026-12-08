@@ -17,11 +17,19 @@ export const publicPaths = () => [
   ...GRADES.map((g) => g.path),
   '/gioi-thieu',
   '/quyen-rieng-tu',
+  '/bang-gia',
   ...TOOLS.map((t) => `/${t.slug}`),
 ];
 
 /** Trang riêng tư: dựng sẵn để host trả 200, không vào sitemap. */
-export const privatePaths = () => (ACCOUNTS ? ['/tai-khoan', '/admin', '/truong'] : []);
+export const privatePaths = () => (ACCOUNTS ? ['/tai-khoan', '/dang-nhap', '/thanh-toan', '/admin', '/truong'] : []);
+
+const PRIVATE_TITLES: Record<string, string> = {
+  '/admin': 'Quản trị',
+  '/truong': 'Quản lý trường',
+  '/dang-nhap': 'Đăng nhập',
+  '/thanh-toan': 'Thanh toán',
+};
 
 const withSite = (title: string) => `${title} | ${SITE.name}`;
 
@@ -51,9 +59,15 @@ export function seoFor(pathname: string): PageSeo {
       description: 'Tên học sinh và file của bạn không rời khỏi trình duyệt.',
     };
 
+  if (path === '/bang-gia')
+    return {
+      title: withSite('Bảng giá'),
+      description: `So sánh gói Khách, Free, Pro và Trường học của ${SITE.name}.`,
+    };
+
   if (privatePaths().includes(path))
     return {
-      title: withSite(path === '/admin' ? 'Quản trị' : path === '/truong' ? 'Quản lý trường' : 'Tài khoản'),
+      title: withSite(PRIVATE_TITLES[path] ?? 'Tài khoản'),
       description: SITE.description,
       noindex: true,
     };
