@@ -73,7 +73,14 @@ export function generate(
   seed: number,
 ) {
   const rng = createRng(seed);
-  return Array.from({ length: count }, (_, i) =>
-    kind === 'ma-phuong' || (kind === 'tron' && i % 2 === 0) ? magicSquare(rng, range, blanks) : tower(rng, floors, range, blanks),
-  );
+  const seen = new Set<string>();
+  return Array.from({ length: count }, (_, i) => {
+    const make = () =>
+      kind === 'ma-phuong' || (kind === 'tron' && i % 2 === 0) ? magicSquare(rng, range, blanks) : tower(rng, floors, range, blanks);
+    let puzzle = make();
+    // Tránh trùng bài; miền số hẹp hết bài khác nhau thì đành lặp sau một số lần thử.
+    for (let tries = 0; seen.has(JSON.stringify(puzzle)) && tries < 30; tries++) puzzle = make();
+    seen.add(JSON.stringify(puzzle));
+    return puzzle;
+  });
 }
