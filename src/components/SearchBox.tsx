@@ -1,7 +1,8 @@
 import { Search } from 'lucide-react';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { formatGrades } from '@/core/catalog';
+import { reportSearchMiss } from '@/core/reports';
 import { TOOLS } from '@/core/registry';
 import { searchTools } from '@/core/search';
 
@@ -18,6 +19,14 @@ export function SearchBox({ variant }: { variant: 'hero' | 'header' }) {
 
   const results = searchTools(TOOLS, query).slice(0, LIMIT);
   const expanded = open && query.trim() !== '';
+  const missed = expanded && results.length === 0 ? query.trim() : '';
+
+  // Chờ gõ xong mới đếm, để không đếm từng chữ đang gõ dở.
+  useEffect(() => {
+    if (missed.length < 2) return;
+    const timer = setTimeout(() => reportSearchMiss(missed), 1500);
+    return () => clearTimeout(timer);
+  }, [missed]);
 
   const close = () => {
     setOpen(false);

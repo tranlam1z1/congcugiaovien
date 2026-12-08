@@ -1,7 +1,12 @@
 // Vận hành: webhook thanh toán, tổng quan, người dùng, đơn hàng, góp ý.
-import { all, check, first, hmac, reply, run, signingString, today } from './http.js';
+import { SLUG, all, check, first, hmac, reply, run, signingString, today } from './http.js';
 
 const FEEDBACK_STATUSES = ['moi', 'dang-xu-ly', 'xong', 'bo-qua'];
+const BAD_SIGNATURE = 'Sai chữ ký';
+const MAX_DAILY_REPORTS = 500;
+const REPORT_DAYS = 90;
+// Đơn đã hoàn tiền thì webhook gửi lại hay kích hoạt tay cũng không cộng Pro nữa.
+const OPEN = "status NOT IN ('paid', 'refunded')";
 
 /** Cộng thời hạn Pro và đánh dấu đã trả trong cùng một giao dịch; gọi lại không cộng thêm. */
 function activate(db, code) {
@@ -11,24 +16,83 @@ function activate(db, code) {
         `UPDATE users SET pro_until = datetime(
            max(coalesce(pro_until, ''), datetime('now')),
            CASE (SELECT period FROM orders WHERE code = ?1) WHEN 'year' THEN '+1 year' ELSE '+1 month' END)
-         WHERE id = (SELECT user_id FROM orders WHERE code = ?1 AND status != 'paid')`,
+         WHERE id = (SELECT user_id FROM orders WHERE code = ?1 AND ${OPEN})`,
       )
       .bind(code),
-    db.prepare("UPDATE orders SET status = 'paid', paid_at = datetime('now') WHERE code = ? AND status != 'paid'").bind(code),
+    db.prepare(`UPDATE orders SET status = 'paid', paid_at = datetime('now') WHERE code = ? AND ${OPEN}`).bind(code),
   ]);
+}
+
+/** Chỉ giữ mã đơn và kết quả. Lời gọi sai chữ ký có hạn mức riêng để spam không đẩy log thật ra ngoài. */
+async function logWebhook(db, code, result) {
+  const bad = result === BAD_SIGNATURE ? 1 : 0;
+  await run(db, 'INSERT INTO webhook_log (code, result) VALUES (?, ?)', Number.isSafeInteger(code) ? code : null, result);
+  await run(
+    db,
+    `DELETE FROM webhook_log WHERE (result = ?1) = ?2 AND id NOT IN
+       (SELECT id FROM webhook_log WHERE (result = ?1) = ?2 ORDER BY id DESC LIMIT ?3)`,
+    BAD_SIGNATURE,
+    bad,
+    bad ? 50 : 500,
+  );
 }
 
 async function webhook({ env, body }) {
   const { data, signature } = body;
   check(env.PAYOS_CHECKSUM_KEY && data && typeof data === 'object', 400, 'Thiếu dữ liệu.');
-  check(signature === (await hmac(env.PAYOS_CHECKSUM_KEY, signingString(data))), 401, 'Sai chữ ký.');
-  const order = await first(env.DB, 'SELECT amount FROM orders WHERE code = ?', data.orderCode);
-  // Đơn lạ vẫn trả 200: PayOS gửi đơn mẫu khi đăng ký webhook.
-  if (order && data.code === '00') {
-    check(order.amount === data.amount, 400, 'Sai số tiền.');
-    await activate(env.DB, data.orderCode);
+  if (signature !== (await hmac(env.PAYOS_CHECKSUM_KEY, signingString(data)))) {
+    await logWebhook(env.DB, data.orderCode, BAD_SIGNATURE);
+    check(false, 401, 'Sai chữ ký.');
   }
+  const order = await first(env.DB, 'SELECT amount, status FROM orders WHERE code = ?', data.orderCode);
+  // Đơn lạ vẫn trả 200: PayOS gửi đơn mẫu khi đăng ký webhook.
+  let result = !order ? 'Đơn lạ' : data.code !== '00' ? 'Chưa thanh toán' : 'Đã kích hoạt';
+  if (result === 'Đã kích hoạt') {
+    if (order.amount !== data.amount) {
+      await logWebhook(env.DB, data.orderCode, 'Sai số tiền');
+      check(false, 400, 'Sai số tiền.');
+    }
+    if (order.status === 'paid' || order.status === 'refunded') result = 'Bỏ qua (đã xử lý)';
+    else await activate(env.DB, data.orderCode);
+  }
+  await logWebhook(env.DB, data.orderCode, result);
   return reply(200, { success: true });
+}
+
+// ---------- Đếm ẩn danh: từ khoá tìm không ra, lỗi JS. Không IP, không ID. ----------
+
+/** Cộng dồn theo ngày. Ai cũng gọi được nên chặn số mục khác nhau mỗi ngày. */
+async function countReport(db, table, column, value) {
+  await run(db, `DELETE FROM ${table} WHERE day <= date(?, ?)`, today(), `-${REPORT_DAYS} days`);
+  await run(
+    db,
+    `INSERT INTO ${table} (day, ${column}, n)
+     SELECT ?1, ?2, 1 WHERE (SELECT count(*) FROM ${table} WHERE day = ?1) < ${MAX_DAILY_REPORTS}
+       OR EXISTS (SELECT 1 FROM ${table} WHERE day = ?1 AND ${column} = ?2)
+     ON CONFLICT (day, ${column}) DO UPDATE SET n = n + 1`,
+    today(),
+    value,
+  );
+}
+
+async function searchMiss({ env, body }) {
+  const q = String(body.q ?? '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/\S+@\S+|\d{4,}/g, '…')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+  check(q.length >= 2, 400, 'Từ khoá quá ngắn.');
+  await countReport(env.DB, 'search_miss', 'q', q);
+  return reply(204);
+}
+
+async function jsError({ env, body }) {
+  const message = String(body.message ?? '').trim().slice(0, 200);
+  check(message, 400, 'Thiếu nội dung.');
+  await countReport(env.DB, 'js_errors', 'message', message);
+  return reply(204);
 }
 
 // ---------- Quản trị ----------
@@ -37,16 +101,34 @@ async function overview({ env, url }) {
   const days = [7, 30, 90].includes(Number(url.searchParams.get('days')))
     ? Number(url.searchParams.get('days'))
     : 30;
+  const since = [today(), `-${days} days`];
   return reply(200, {
     tools: await all(
       env.DB,
       `SELECT tool, sum(CASE kind WHEN 'open' THEN n ELSE 0 END) AS opens,
               sum(CASE kind WHEN 'print' THEN n ELSE 0 END) AS prints,
               sum(CASE kind WHEN 'pdf' THEN n ELSE 0 END) AS pdfs
-       FROM events WHERE day > date(?, ?) GROUP BY tool ORDER BY opens DESC`,
-      today(),
-      `-${days} days`,
+       FROM events WHERE day > date(?, ?) GROUP BY tool ORDER BY opens DESC LIMIT 10`,
+      ...since,
     ),
+    misses: await all(
+      env.DB,
+      'SELECT q, sum(n) AS n FROM search_miss WHERE day > date(?, ?) GROUP BY q ORDER BY n DESC, q DESC LIMIT 20',
+      ...since,
+    ),
+    errors: await all(
+      env.DB,
+      `SELECT message, sum(n) AS n, max(day) AS last FROM js_errors WHERE day > date(?, ?)
+       GROUP BY message ORDER BY last DESC, n DESC LIMIT 20`,
+      ...since,
+    ),
+    newFeedback: (
+      await first(
+        env.DB,
+        `SELECT count(*) AS n FROM gop_y g LEFT JOIN gop_y_status s ON s.id = g.id
+         WHERE coalesce(s.status, 'moi') = 'moi'`,
+      )
+    ).n,
     totals: await first(
       env.DB,
       `SELECT (SELECT count(*) FROM users) AS users,
@@ -62,9 +144,11 @@ async function listUsers({ env, url }) {
     200,
     await all(
       env.DB,
-      `SELECT id, email, name, pro_until, locked, created_at FROM users
-       WHERE email LIKE ?1 OR name LIKE ?1 ORDER BY id DESC LIMIT 100`,
+      `SELECT id, email, name, pro_until, locked, created_at,
+              (SELECT coalesce(sum(n), 0) FROM usage WHERE user_id = users.id AND day LIKE ?2) AS used_month
+       FROM users WHERE email LIKE ?1 OR name LIKE ?1 ORDER BY id DESC LIMIT 100`,
       q,
+      `${today().slice(0, 7)}%`,
     ),
   );
 }
@@ -109,20 +193,37 @@ async function updateUser({ env, body, admin }) {
   return reply(204);
 }
 
-async function listOrders({ env }) {
-  return reply(
-    200,
-    await all(
+async function listOrders({ env, url }) {
+  // `?all=1`: xuất Excel cần đủ đơn, màn hình chỉ cần 200 đơn mới.
+  const limit = url.searchParams.get('all') ? -1 : 200;
+  return reply(200, {
+    orders: await all(
       env.DB,
       `SELECT o.code, o.period, o.amount, o.status, o.created_at, o.paid_at, u.email
-       FROM orders o LEFT JOIN users u ON u.id = o.user_id ORDER BY o.created_at DESC LIMIT 200`,
+       FROM orders o LEFT JOIN users u ON u.id = o.user_id ORDER BY o.created_at DESC LIMIT ?`,
+      limit,
     ),
-  );
+    log: await all(env.DB, 'SELECT id, at, code, result FROM webhook_log ORDER BY id DESC LIMIT 550'),
+  });
 }
 
-async function activateOrder({ env, body }) {
-  check(await first(env.DB, 'SELECT 1 FROM orders WHERE code = ?', body.code), 404, 'Không thấy đơn.');
-  await activate(env.DB, body.code);
+/** Mặc định: kích hoạt tay. `refund`: ghi đã hoàn tiền và thu lại đúng kỳ đã cộng. */
+async function updateOrder({ env, body }) {
+  const order = await first(env.DB, 'SELECT status FROM orders WHERE code = ?', body.code);
+  check(order, 404, 'Không thấy đơn.');
+  if (body.action === 'refund') {
+    check(order.status === 'paid', 409, 'Chỉ hoàn được đơn đã thanh toán.');
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE users SET pro_until = datetime(pro_until,
+           CASE (SELECT period FROM orders WHERE code = ?1) WHEN 'year' THEN '-1 year' ELSE '-1 month' END)
+         WHERE id = (SELECT user_id FROM orders WHERE code = ?1 AND status = 'paid')`,
+      ).bind(body.code),
+      env.DB.prepare("UPDATE orders SET status = 'refunded' WHERE code = ? AND status = 'paid'").bind(body.code),
+    ]);
+  } else {
+    await activate(env.DB, body.code);
+  }
   return reply(204);
 }
 
@@ -131,31 +232,58 @@ async function listFeedback({ env }) {
     200,
     await all(
       env.DB,
-      `SELECT g.id, g.created_at, g.subject, g.message, g.email, coalesce(s.status, 'moi') AS status
-       FROM gop_y g LEFT JOIN gop_y_status s ON s.id = g.id ORDER BY g.id DESC LIMIT 200`,
+      `SELECT g.id, g.created_at, g.subject, g.message, g.email, coalesce(s.status, 'moi') AS status,
+              coalesce(x.note, '') AS note, coalesce(x.tool, '') AS tool
+       FROM gop_y g LEFT JOIN gop_y_status s ON s.id = g.id LEFT JOIN gop_y_note x ON x.id = g.id
+       ORDER BY g.id DESC LIMIT 200`,
     ),
   );
 }
 
-async function setFeedbackStatus({ env, body }) {
-  check(Number.isInteger(body.id) && FEEDBACK_STATUSES.includes(body.status), 400, 'Dữ liệu không hợp lệ.');
-  await run(
-    env.DB,
-    `INSERT INTO gop_y_status (id, status) VALUES (?, ?)
-     ON CONFLICT (id) DO UPDATE SET status = excluded.status`,
-    body.id,
-    body.status,
+/** Gửi trường nào thì sửa trường đó. */
+async function updateFeedback({ env, body }) {
+  const { id, status, note, tool } = body;
+  const given = [status, note, tool].filter((value) => value !== undefined);
+  check(
+    Number.isInteger(id) &&
+      given.length > 0 &&
+      (status === undefined || FEEDBACK_STATUSES.includes(status)) &&
+      (note === undefined || typeof note === 'string') &&
+      (tool === undefined || tool === '' || SLUG.test(tool)),
+    400,
+    'Dữ liệu không hợp lệ.',
   );
+  if (status !== undefined) {
+    await run(
+      env.DB,
+      `INSERT INTO gop_y_status (id, status) VALUES (?, ?)
+       ON CONFLICT (id) DO UPDATE SET status = excluded.status`,
+      id,
+      status,
+    );
+  }
+  if (note !== undefined || tool !== undefined) {
+    await run(
+      env.DB,
+      `INSERT INTO gop_y_note (id, note, tool) VALUES (?1, coalesce(?2, ''), coalesce(?3, ''))
+       ON CONFLICT (id) DO UPDATE SET note = coalesce(?2, note), tool = coalesce(?3, tool)`,
+      id,
+      note === undefined ? null : note.slice(0, 2000),
+      tool ?? null,
+    );
+  }
   return reply(204);
 }
 
 export const routes = {
   'POST /api/payos/webhook': webhook,
+  'POST /api/tim-khong-ra': searchMiss,
+  'POST /api/loi': jsError,
   'GET /api/admin/overview': overview,
   'GET /api/admin/users': listUsers,
   'POST /api/admin/users': updateUser,
   'GET /api/admin/orders': listOrders,
-  'POST /api/admin/orders': activateOrder,
+  'POST /api/admin/orders': updateOrder,
   'GET /api/admin/feedback': listFeedback,
-  'POST /api/admin/feedback': setFeedbackStatus,
+  'POST /api/admin/feedback': updateFeedback,
 };
