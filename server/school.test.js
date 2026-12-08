@@ -164,3 +164,79 @@ describe('biên tập viên, nhật ký, sao lưu', () => {
     expect(await json('/api/library')).toHaveLength(1);
   });
 });
+
+describe('gói Trường: mã mời, logo, thư viện chung', () => {
+  const logo = 'data:image/png;base64,iVBORw0KGgo=';
+  async function setup(extra) {
+    const admin = await login('chu@x.vn');
+    await call('/api/admin/schools', { cookie: admin, body: { ...SCHOOL, seats: 2, ...extra } });
+    const [{ id }] = await json('/api/admin/schools', { cookie: admin });
+    const manager = await login('hieu@x.vn');
+    const act = (action, more) => status('/api/school', { cookie: manager, body: { id, action, ...more } });
+    const mine = async () => (await json('/api/school', { cookie: manager }))[0];
+    const join = (cookie, code) => status('/api/school/join', { cookie, body: { code } });
+    return { admin, id, manager, act, mine, join };
+  }
+
+  test('vào trường bằng mã, hết ghế thì chặn, tắt mã thì hết dùng được', async () => {
+    const { act, mine, join } = await setup();
+    expect(await act('code')).toBe(204);
+    const { code } = await mine();
+    expect(code).toMatch(/^[A-Z2-9]{8}$/);
+    const lan = await login('lan@x.vn');
+    expect(await join(lan, 'SAIMA234')).toBe(404);
+    expect(await join(lan, ` ${code.toLowerCase()} `)).toBe(204);
+    expect(await join(lan, code)).toBe(204);
+    expect((await json('/api/me', { cookie: lan })).user.plan).toBe('pro');
+    expect(await join(await login('mai@x.vn'), code)).toBe(204);
+    expect(await join(await login('tu@x.vn'), code)).toBe(409);
+    expect(await act('code-off')).toBe(204);
+    expect(await join(lan, code)).toBe(404);
+    expect(await status('/api/school/join', { body: { code } })).toBe(401);
+  });
+
+  test('logo: chỉ quản lý đặt được, chỉ thành viên đọc được', async () => {
+    const { id, act, join, mine } = await setup();
+    expect(await act('logo', { data: 'data:image/svg+xml;base64,PHN2Zz4=' })).toBe(400);
+    expect(await act('logo', { data: 'data:image/png;base64,' + 'A'.repeat(30_000) })).toBe(204);
+    expect(await act('logo', { data: logo })).toBe(204);
+    await act('code');
+    const lan = await login('lan@x.vn');
+    expect(await status('/api/school', { cookie: lan, body: { id, action: 'logo', data: logo } })).toBe(403);
+    expect(await json('/api/school/shared', { cookie: lan })).toEqual({ logo: '', items: [] });
+    await join(lan, (await mine()).code);
+    expect((await json('/api/school/shared', { cookie: lan })).logo).toBe(logo);
+    expect(await act('logo', { data: '' })).toBe(204);
+    expect((await json('/api/school/shared', { cookie: lan })).logo).toBe('');
+  });
+
+  test('thư viện chung: bỏ dữ liệu học sinh, chỉ tác giả hoặc quản lý xoá, xoá gói thì xoá hết', async () => {
+    const { admin, id, manager, act, mine } = await setup();
+    for (const email of ['lan@x.vn', 'mai@x.vn']) await act('add', { email });
+    const [lan, mai, other] = [await login('lan@x.vn'), await login('mai@x.vn'), await login('la@x.vn')];
+    const item = { tool: 'phieu-toan', name: 'Đề tuần 1', data: { count: 5, students: 'An', logo } };
+    const share = (cookie, body = item) => status('/api/school/shared', { cookie, body });
+    expect(await share(other)).toBe(403);
+    expect(await share(lan, { ...item, name: ' ' })).toBe(400);
+    expect(await share(lan)).toBe(204);
+    const { items } = await json('/api/school/shared', { cookie: mai });
+    expect(items).toMatchObject([{ name: 'Đề tuần 1', data: { count: 5 }, mine: false }]);
+    expect(items[0].data).toEqual({ count: 5 });
+    expect((await mine()).items).toHaveLength(1);
+
+    const remove = (cookie) => status('/api/school/shared/delete', { cookie, body: { id: items[0].id } });
+    expect(await remove(mai)).toBe(403);
+    expect(await remove(other)).toBe(403);
+    expect(await remove(manager)).toBe(204);
+    await share(lan);
+    const [again] = (await json('/api/school/shared', { cookie: lan })).items;
+    expect(again.mine).toBe(true);
+    expect(await status('/api/school/shared/delete', { cookie: lan, body: { id: again.id } })).toBe(204);
+
+    await share(lan);
+    await status('/api/admin/schools/delete', { cookie: admin, body: { id } });
+    for (const table of ['school_codes', 'school_logos', 'school_items']) {
+      expect(await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first()).toEqual({ n: 0 });
+    }
+  });
+});
