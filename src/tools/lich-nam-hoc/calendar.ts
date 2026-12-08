@@ -10,10 +10,12 @@ const mondayOf = (date: Date) => addDays(date, -((date.getUTCDay() + 6) % 7));
 export type Event = { date: Date; name: string; off: boolean };
 
 /** `before`, `after`: số ngày nghỉ trước mùng 1 và tính từ mùng 1. */
-export function holidays(year: number, before: number, after: number): Event[] {
+export function holidays(year: number, before: number, after: number, secondDay = 1): Event[] {
   const tet = fromLunar(1, 1, year + 1);
   const off = (date: Date, name: string): Event => ({ date, name, off: true });
   return [
+    // Quốc khánh nghỉ 2 ngày: 2/9 và một ngày liền trước (1) hoặc liền sau (3).
+    off(utc(year, 9, secondDay), 'Quốc khánh'),
     off(utc(year, 9, 2), 'Quốc khánh'),
     off(utc(year + 1, 1, 1), 'Tết Dương lịch'),
     ...Array.from({ length: before + after }, (_, i) => off(addDays(tet, i - before), 'Nghỉ Tết Nguyên đán')),

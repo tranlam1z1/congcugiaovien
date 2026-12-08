@@ -8,7 +8,8 @@ import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
 import { baseName, formatSize, parseRanges } from '../cong-cu-pdf-anh/ranges';
 import { confirmSize, FilePicker, isPdf } from '../cong-cu-pdf-anh/shared';
-import { NUMBER_FORMATS, POSITIONS, type Position, type StampSettings } from './stamp';
+import { NUMBER_FORMATS, POSITIONS, type Position } from './positions';
+import type { StampSettings } from './stamp';
 import type { Job, Message } from './worker';
 
 const DEFAULTS: StampSettings = {

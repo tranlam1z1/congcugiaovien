@@ -2,6 +2,7 @@ import { FileText } from 'lucide-react';
 import { useDeferredValue, useMemo, type ReactNode } from 'react';
 import { CheckboxField, NumberField, SelectField, TextAreaField, TextField } from '@/components/fields';
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
+import { StudentListInput } from '@/components/StudentListInput';
 import { ToolLayout } from '@/components/ToolLayout';
 import { saveFile } from '@/core/download';
 import { officeBlocked, useMe } from '@/core/account';
@@ -16,6 +17,7 @@ import { paginate } from '@/core/print/paper';
 import { MAX_HEADING_LENGTH } from '@/core/print/SheetHeader';
 import { textWidthEm } from '@/core/print/textWidth';
 import { emMm, fontFactor, wrapText } from '@/core/print/wrap';
+import { MAX_STUDENTS, parseStudentList } from '@/core/studentList';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
 import { letter, mix, parseExam, type Question, type Version } from './parse';
@@ -118,7 +120,9 @@ function ExamPages({
   header,
   pt,
   font,
+  studentName,
 }: {
+  studentName?: string;
   version: Version;
   header: ExamHeader;
   pt: number;
@@ -145,7 +149,7 @@ function ExamPages({
             {header.showNameLine && (
               <p className="sheet-name-line">
                 <span>Họ và tên:</span>
-                <span className="sheet-blank" />
+                {studentName ? <span className="flex-1 font-bold">{studentName}</span> : <span className="sheet-blank" />}
                 <span>Lớp:</span>
                 <span className="sheet-blank sheet-blank-short" />
               </p>
@@ -231,6 +235,12 @@ export default function TronDe({ tool }: { tool: ToolMeta }) {
     showNameLine: options.showNameLine,
   };
   const pt = size === 'lon' ? 14 : 12;
+  const students = parseStudentList(options.students).slice(0, MAX_STUDENTS);
+  // Có danh sách học sinh: mỗi em một đề, phát lần lượt các mã.
+  const sheets: { version: Version; studentName?: string }[] =
+    students.length && versions.length
+      ? students.map((studentName, i) => ({ version: versions[i % versions.length]!, studentName }))
+      : versions.map((version) => ({ version }));
 
   return (
     <ToolLayout
@@ -317,6 +327,10 @@ export default function TronDe({ tool }: { tool: ToolMeta }) {
           ),
         },
         {
+          title: 'Học sinh',
+          content: <StudentListInput value={options.students} onChange={(students) => patch({ students })} />,
+        },
+        {
           title: 'Chữ',
           content: (
             <>
@@ -340,8 +354,8 @@ export default function TronDe({ tool }: { tool: ToolMeta }) {
         },
       ]}
     >
-      {versions.map((version) => (
-        <ExamPages key={version.code} version={version} header={header} pt={pt} font={options.font} />
+      {sheets.map(({ version, studentName }, i) => (
+        <ExamPages key={i} version={version} studentName={studentName} header={header} pt={pt} font={options.font} />
       ))}
       {options.answerKey && versions.length > 0 && (
         <KeyPages versions={versions} title={header.title} seed={options.seed} />

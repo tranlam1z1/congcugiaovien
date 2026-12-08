@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '@/core/rng';
 import { generate as advanced } from '../phieu-toan-lop-4-5/generator';
-import { SPELLING, weeklyMath, WEEKS, withBlank, type WeekGrade } from './plan';
+import { SPELLING, weeklyMath, WEEKS, withBlank, type WeekGrade, grade1Language } from './plan';
 
 const evaluate = (text: string) =>
   Function(`return ${text.replace(/\s/g, '').replace(/×/g, '*').replace(/:/g, '/').replace(/−/g, '-')}`)() as number;
@@ -64,5 +64,18 @@ describe('phiếu cuối tuần lớp 1–2', () => {
   it('cùng seed ra cùng phiếu', () => {
     expect(weeklyMath(2, 10, 4)).toEqual(weeklyMath(2, 10, 4));
     expect(weeklyMath(2, 10, 4)).not.toEqual(weeklyMath(2, 10, 5));
+  });
+});
+
+describe('Tiếng Việt lớp 1 theo tuần', () => {
+  it('tuần 1 và tuần 35 khác ngân hàng từ và câu', () => {
+    const [first, last] = [grade1Language(1), grade1Language(35)];
+    expect(first.spelling.every(([, letter]) => ['c', 'k'].includes(letter))).toBe(true);
+    expect(last.spelling.some(([, letter]) => letter === 'ngh')).toBe(true);
+    expect(first.sentences).not.toEqual(last.sentences);
+    for (let week = 1; week <= 35; week++) {
+      expect(grade1Language(week).spelling.length).toBeGreaterThanOrEqual(6);
+      expect(grade1Language(week).sentences.length).toBeGreaterThanOrEqual(3);
+    }
   });
 });

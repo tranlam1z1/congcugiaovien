@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { HeaderFields, SheetCountFields } from '@/components/CommonOptionFields';
+import { FontFields, HeaderFields, SheetCountFields } from '@/components/CommonOptionFields';
 import { COMMON_DEFAULTS, sheetNames } from '@/components/commonOptions';
 import { NumberField, SelectField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
@@ -91,6 +91,7 @@ export default function DocTenNot({ tool }: { tool: ToolMeta }) {
             </>
           ),
         },
+        { title: 'Chữ', content: <FontFields value={options} onChange={patch} /> },
         { title: 'Đầu phiếu', content: <HeaderFields value={options} onChange={patch} defaultTitle={FALLBACK_TITLE} /> },
         { title: 'Số phiếu và học sinh', content: <SheetCountFields value={options} onChange={patch} /> },
       ]}
@@ -101,7 +102,7 @@ export default function DocTenNot({ tool }: { tool: ToolMeta }) {
           blocks={sheet.rows.map((steps) => row(clef, steps))}
           header={{ title, school: options.school, showNameLine: options.showNameLine }}
           studentName={sheet.studentName}
-          large={false}
+          large={options.largeText}
           font={getPrintFont(options.font)}
         />
       ))}

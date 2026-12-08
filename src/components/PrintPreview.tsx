@@ -93,31 +93,30 @@ export function PrintPreview({
         <p aria-live="polite" className="font-medium">
           {box.pages} trang {paper.label}
         </p>
-        {box.pages > 1 && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-icon"
-              aria-label="Trang trước"
-              disabled={page <= 1}
-              onClick={() => goTo(page - 1)}
-            >
-              <ChevronLeft aria-hidden className="size-5" />
-            </button>
-            <span className="min-w-24 text-center">
-              Trang {page}/{box.pages}
-            </span>
-            <button
-              type="button"
-              className="btn btn-icon"
-              aria-label="Trang sau"
-              disabled={page >= box.pages}
-              onClick={() => goTo(page + 1)}
-            >
-              <ChevronRight aria-hidden className="size-5" />
-            </button>
-          </div>
-        )}
+        {/* Chưa đo hoặc một trang thì ẩn nhưng giữ chỗ, để khung xem trước không nhảy. */}
+        <div className={`flex items-center gap-1 ${box.pages > 1 ? '' : 'invisible'}`}>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Trang trước"
+            disabled={page <= 1}
+            onClick={() => goTo(page - 1)}
+          >
+            <ChevronLeft aria-hidden className="size-5" />
+          </button>
+          <span className="min-w-24 text-center">
+            Trang {page}/{box.pages}
+          </span>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label="Trang sau"
+            disabled={page >= box.pages}
+            onClick={() => goTo(page + 1)}
+          >
+            <ChevronRight aria-hidden className="size-5" />
+          </button>
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -155,7 +154,7 @@ export function PrintPreview({
         tabIndex={0}
         role="group"
         aria-label="Các trang in"
-        className="max-h-[75dvh] overflow-auto rounded-xl border border-line bg-desk p-3"
+        className="h-[75dvh] overflow-auto rounded-xl border border-line bg-desk p-3"
       >
         {box.width > 0 && box.pages === 0 && (
           <p className="p-6 text-center">Chưa có trang nào. Kiểm tra lại tùy chọn bên cạnh.</p>

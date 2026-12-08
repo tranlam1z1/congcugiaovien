@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
+import { StudentListInput } from '@/components/StudentListInput';
 import { CheckboxField, NumberField, SelectField, TextAreaField, TextField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
 import { intIn, oneOf } from '@/core/options';
@@ -9,6 +10,7 @@ import { getPrintFont, PRINT_FONTS } from '@/core/print/fonts';
 import { paginate } from '@/core/print/paper';
 import { MAX_HEADING_LENGTH } from '@/core/print/SheetHeader';
 import { fitText, fontFactor } from '@/core/print/wrap';
+import { MAX_STUDENTS, parseStudentList } from '@/core/studentList';
 import { useToolOptions } from '@/core/storage/useToolOptions';
 import type { ToolMeta } from '@/core/types';
 import { cellsNeeded, itemsOf, makeCards, SOURCES, type Item, type Source } from './cards';
@@ -41,7 +43,12 @@ function Card({
   title,
   number,
   factor,
+  large,
+  name,
 }: {
+  large: boolean;
+  /** Chuỗi rỗng là dòng chấm để học sinh tự ghi; undefined là không in dòng tên. */
+  name?: string;
   cells: (string | null)[];
   size: number;
   perPage: 1 | 2 | 4;
@@ -50,7 +57,7 @@ function Card({
   factor: number;
 }) {
   const slot = SLOTS[perPage];
-  const cell = Math.min(slot.width / size, (slot.height - 22) / size);
+  const cell = Math.min(slot.width / size, (slot.height - 29) / size);
   return (
     <section data-item data-card className="mx-auto" style={{ width: `${cell * size + 1}mm` }}>
       <div className="text-center" style={{ height: '12mm' }}>
@@ -58,7 +65,7 @@ function Card({
       </div>
       <div className="grid w-max border-t-2 border-l-2 border-black" style={{ gridTemplateColumns: `repeat(${size}, ${cell}mm)` }}>
         {cells.map((label, i) => {
-          const fitted = fitText(label ?? 'FREE', cell - 3, cell - 3, { max: cell * 0.45, factor });
+          const fitted = fitText(label ?? 'FREE', cell - 3, cell - 3, { max: cell * (large ? 0.65 : 0.45), factor });
           return (
             <div
               key={i}
@@ -81,6 +88,9 @@ function Card({
         })}
       </div>
       <p className="text-right text-[9pt]">Thẻ số {number}</p>
+      {name !== undefined && (
+        <FitLine text={`Họ và tên: ${name || '………………………'}`} width={cell * size} size={4} factor={factor} />
+      )}
     </section>
   );
 }
@@ -127,7 +137,9 @@ export default function Bingo({ tool }: { tool: ToolMeta }) {
   const source = oneOf(options.source, SOURCES, 'so');
   const from = intIn(options.from, 0, 9999, 1);
   const to = intIn(options.to, 0, 9999, 50);
-  const count = intIn(options.cards, 1, 60, 8);
+  const students = parseStudentList(options.students).slice(0, MAX_STUDENTS);
+  // Có danh sách học sinh thì mỗi em một thẻ.
+  const count = students.length || intIn(options.cards, 1, 60, 8);
   const perPage = oneOf(options.perPage, [1, 2, 4] as const, 4);
   const items = useMemo(
     () => itemsOf(source, from, to, options.words, options.seed),
@@ -193,7 +205,13 @@ export default function Bingo({ tool }: { tool: ToolMeta }) {
               {size % 2 === 1 && (
                 <CheckboxField label="Ô FREE ở giữa" checked={options.free} onChange={(free) => patch({ free })} />
               )}
-              <NumberField label="Số thẻ" value={count} min={1} max={60} onChange={(v) => patch({ cards: v })} />
+              {students.length === 0 ? (
+                <NumberField label="Số thẻ" value={count} min={1} max={60} onChange={(v) => patch({ cards: v })} />
+              ) : (
+                <p>In {count} thẻ theo danh sách học sinh.</p>
+              )}
+              <StudentListInput value={options.students} onChange={(students) => patch({ students })} />
+              <CheckboxField label='Dòng "Họ và tên"' checked={options.showNameLine} onChange={(showNameLine) => patch({ showNameLine })} />
               <SelectField
                 label="Số thẻ mỗi trang"
                 value={String(perPage)}
@@ -210,6 +228,7 @@ export default function Bingo({ tool }: { tool: ToolMeta }) {
             <>
               <TextField label="Tiêu đề thẻ" value={options.title} placeholder="BINGO" maxLength={MAX_HEADING_LENGTH / 2} onChange={(title) => patch({ title })} />
               <SelectField label="Font chữ" value={options.font} options={PRINT_FONTS.map((f) => ({ value: f.id, label: f.label }))} onChange={(font) => patch({ font })} />
+              <CheckboxField label="Chữ to cho lớp 1" checked={options.largeText} onChange={(largeText) => patch({ largeText })} />
             </>
           ),
         },
@@ -219,7 +238,7 @@ export default function Bingo({ tool }: { tool: ToolMeta }) {
         <A4Page key={p}>
           <div className="grid gap-x-[6mm] gap-y-[2mm]" style={{ gridTemplateColumns: `repeat(${slot.columns}, minmax(0, 1fr))` }}>
             {page.map((cells, i) => (
-              <Card key={i} cells={cells} size={size} perPage={perPage} title={title} number={p * perPage + i + 1} factor={factor} />
+              <Card key={i} cells={cells} size={size} perPage={perPage} title={title} number={p * perPage + i + 1} factor={factor} large={options.largeText} name={students[p * perPage + i] ?? (options.showNameLine ? '' : undefined)} />
             ))}
           </div>
         </A4Page>

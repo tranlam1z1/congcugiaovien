@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { CheckGroup } from '@/components/CheckGroup';
-import { HeaderFields, SheetCountFields } from '@/components/CommonOptionFields';
+import { FontFields, HeaderFields, SheetCountFields } from '@/components/CommonOptionFields';
 import { COMMON_DEFAULTS, sheetNames } from '@/components/commonOptions';
 import { NumberField, SelectField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
@@ -56,6 +56,10 @@ function Note({ value, x }: { value: Value; x: number }) {
   );
 }
 
+/** Số phách mà một hình nốt chiếm, vd nốt trắng ở đầu ô: "1-2". */
+const beatsOf = (start: number, value: Value) =>
+  Array.from({ length: BEATS[value] }, (_, i) => start + i + 1).join('-');
+
 /** Một dòng gồm các ô nhịp, bề rộng 186 mm. */
 function Line({ measures, beats, kind, answer, first }: { measures: Measure[]; beats: number; kind: Kind; answer?: boolean; first: boolean }) {
   const start = 12;
@@ -82,7 +86,12 @@ function Line({ measures, beats, kind, answer, first }: { measures: Measure[]; b
               return (
                 <g key={i}>
                   {hidden ? <rect x={x - 4} y={2} width={11} height={15} fill="#ffffff" stroke="#000" strokeWidth={0.3} strokeDasharray="1 1" /> : <Note value={value} x={x} />}
-                  {kind === 'dem' && <line x1={x - 3} x2={x + 4} y1={22} y2={22} stroke="#000" strokeWidth={0.2} strokeDasharray="0.6 0.8" />}
+                  {kind === 'dem' &&
+                    (answer ? (
+                      <text x={x} y={22} fontSize={4} textAnchor="middle">{beatsOf(at - BEATS[value], value)}</text>
+                    ) : (
+                      <line x1={x - 3} x2={x + 4} y1={22} y2={22} stroke="#000" strokeWidth={0.2} strokeDasharray="0.6 0.8" />
+                    ))}
                 </g>
               );
             })}
@@ -117,7 +126,7 @@ export default function TietTau({ tool }: { tool: ToolMeta }) {
       font={options.font}
       onReset={reset}
       seed={{ value: options.seed, onChange: (seed) => patch({ seed }) }}
-      answerKey={kind === 'dien' ? { checked: options.answerKey, onChange: (answerKey) => patch({ answerKey }) } : undefined}
+      answerKey={kind !== 'vo' ? { checked: options.answerKey, onChange: (answerKey) => patch({ answerKey }) } : undefined}
       options={[
         {
           title: 'Tiết tấu',
@@ -130,6 +139,7 @@ export default function TietTau({ tool }: { tool: ToolMeta }) {
             </>
           ),
         },
+        { title: 'Chữ', content: <FontFields value={options} onChange={patch} /> },
         { title: 'Đầu phiếu', content: <HeaderFields value={options} onChange={patch} defaultTitle={FALLBACK_TITLE} /> },
         { title: 'Số phiếu và học sinh', content: <SheetCountFields value={options} onChange={patch} /> },
       ]}
@@ -143,11 +153,11 @@ export default function TietTau({ tool }: { tool: ToolMeta }) {
           ]}
           header={{ title, school: options.school, showNameLine: options.showNameLine }}
           studentName={sheet.studentName}
-          large={false}
+          large={options.largeText}
           font={getPrintFont(options.font)}
         />
       ))}
-      {kind === 'dien' &&
+      {kind !== 'vo' &&
         options.answerKey &&
         paginate(answers, 8).map((page, index) => (
           <AnswerKeyPage key={index} title={title} seed={options.seed}>

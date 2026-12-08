@@ -18,7 +18,7 @@ import { answersOf, exerciseBlocks } from '../phieu-luyen-tu-va-cau/blocks';
 import { generate as languageExercises, wordList, type Kind } from '../phieu-luyen-tu-va-cau/generator';
 import { answerOf as problemAnswer } from '../toan-loi-van-lop-1-3/generator';
 import type { Fraction, Part } from '../phieu-toan-lop-4-5/generator';
-import { SENTENCES, SPELLING, weeklyMath, WEEKS, withBlank, WRITING, type WeekGrade } from './plan';
+import { grade1Language, weeklyMath, WEEKS, withBlank, WRITING, type WeekGrade } from './plan';
 
 type Sheet = { math: Block[]; language: Block[]; answers: string[] };
 
@@ -142,11 +142,12 @@ function build(grade: WeekGrade, week: number, seed: number, large: boolean, fon
   const rng = createRng(seed ^ 0x5eed);
   const language: Block[] = [text('Tiếng Việt', true, true)];
   if (grade === 1) {
-    const spelling = rng.shuffle(SPELLING).slice(0, trim >= 4 ? 6 : 9);
-    language.push(heading('Điền c, k, g, gh, ng hoặc ngh vào chỗ chấm:'));
+    const level = grade1Language(week);
+    const spelling = rng.shuffle(level.spelling).slice(0, trim >= 4 ? 6 : 9);
+    language.push(heading(`Điền ${level.letters} vào chỗ chấm:`));
     language.push(...grid(spelling.map(([word]) => cell(word, 3)), 3, row * 1.2), gap);
     answers.push(`Tiếng Việt bài ${number}: ${spelling.map(([word, letter]) => word.replace('…', letter)).join('; ')}`);
-    const sentences = rng.shuffle(SENTENCES).slice(0, trim >= 2 ? 2 : 3);
+    const sentences = rng.shuffle(level.sentences).slice(0, trim >= 2 ? 2 : 3);
     language.push(heading('Sắp xếp các từ thành câu rồi viết lại:'));
     for (const sentence of sentences) {
       const mixed = scramble(piecesOf(sentence.slice(0, -1)), rng.int(1, 1e9));
@@ -154,7 +155,7 @@ function build(grade: WeekGrade, week: number, seed: number, large: boolean, fon
     }
     language.push(gap);
     answers.push(`Tiếng Việt bài ${number}: ${sentences.join(' ')}`);
-    if (trim < 4) language.push(heading('Chép lại câu sau:'), text(rng.pick(SENTENCES)), ...Array.from({ length: lines(3) }, () => dotted()));
+    if (trim < 4) language.push(heading('Chép lại câu sau:'), text(rng.pick(level.sentences)), ...Array.from({ length: lines(3) }, () => dotted()));
   } else {
     const kinds: Kind[] =
       grade === 2 ? ['tu-loai', 'dau-cau', 'trai-nghia', 'mau-cau'] : ['tu-loai', 'dau-cau', 'trai-nghia', 'mau-cau', 'dong-nghia'];

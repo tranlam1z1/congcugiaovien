@@ -1,6 +1,6 @@
 import { NumberField, SelectField, TextField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
-import { intIn, oneOf } from '@/core/options';
+import { oneOf } from '@/core/options';
 import { A4Page } from '@/core/print/A4Page';
 import { FitLine } from '@/core/print/FitLine';
 import { useToolOptions } from '@/core/storage/useToolOptions';
@@ -19,6 +19,10 @@ const INFO: Record<Solid, { label: string; fields: [string, string, string] }> =
   chop: { label: 'Chóp tứ giác đều', fields: ['Cạnh đáy', '', 'Đường cao mặt bên'] },
 };
 
+/** Kích thước làm tròn đến 0,5 cm. */
+const half = (value: unknown, max: number, fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(1, Math.round(value * 2) / 2)) : fallback;
+
 const line = (points: Point[]) => points.map(([x, y], i) => `${i ? 'L' : 'M'} ${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
 /** Vùng vẽ (mm) của trang dọc và ngang, đã chừa tiêu đề. */
 const AREA = { portrait: { width: 188, height: 262 }, landscape: { width: 275, height: 175 } };
@@ -26,7 +30,7 @@ const AREA = { portrait: { width: 188, height: 262 }, landscape: { width: 275, h
 export default function HinhKhaiTrien({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
   const solid = oneOf(options.solid, SOLIDS, 'lap-phuong');
-  const sizes = [intIn(options.a, 1, 15, 4), intIn(options.b, 1, 15, 3), intIn(options.c, 1, 20, 6)] as const;
+  const sizes = [half(options.a, 15, 4), half(options.b, 15, 3), half(options.c, 20, 6)] as const;
   const net = makeNet(solid, sizes[0] * 10, sizes[1] * 10, sizes[2] * 10);
   const box = bounds(net);
   const fits = (area: { width: number; height: number }) => box.width <= area.width && box.height <= area.height;
@@ -47,7 +51,7 @@ export default function HinhKhaiTrien({ tool }: { tool: ToolMeta }) {
               {(['a', 'b', 'c'] as const).map(
                 (key, i) =>
                   INFO[solid].fields[i] && (
-                    <NumberField key={key} label={`${INFO[solid].fields[i]} (cm)`} value={sizes[i]!} min={1} max={i === 2 ? 20 : 15} onChange={(value) => patch({ [key]: value })} />
+                    <NumberField key={key} label={`${INFO[solid].fields[i]} (cm)`} value={sizes[i]!} min={1} max={i === 2 ? 20 : 15} step={0.5} onChange={(value) => patch({ [key]: value })} />
                   ),
               )}
               <TextField label="Tiêu đề" value={options.title} maxLength={60} placeholder={INFO[solid].label} onChange={(value) => patch({ title: value })} />

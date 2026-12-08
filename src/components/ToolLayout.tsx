@@ -6,7 +6,7 @@ import type { PrintFontId } from '@/core/print/fonts';
 import type { Orientation, PageSize } from '@/core/print/paper';
 import { randomSeed } from '@/core/rng';
 import type { ToolMeta } from '@/core/types';
-import { useMediaQuery } from '@/core/useMediaQuery';
+import { useIsClient, useMediaQuery } from '@/core/useMediaQuery';
 import { CheckboxField, NumberField } from './fields';
 import { OptionPanel, type OptionGroup } from './OptionPanel';
 import { PresentStage, useFullscreen } from './PresentStage';
@@ -56,6 +56,7 @@ export function ToolLayout({
 }: ToolLayoutProps) {
   const canPrint = tool.mode === 'print' || tool.mode === 'both';
   const canPresent = (tool.mode === 'present' || tool.mode === 'both') && stage !== undefined;
+  const isClient = useIsClient();
   const isMobile = useMediaQuery('screen and (max-width: 1023px)');
   const sheetRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen();
@@ -204,13 +205,14 @@ export function ToolLayout({
             <div className="ml-auto flex flex-wrap gap-3">{outputs}</div>
           </div>
         )}
-        {isMobile && (
-          <div className="flex flex-wrap items-center gap-3">
+        {/* Dựng sẵn cũng giữ chỗ cho hàng này, để điện thoại không bị đẩy trang sau khi hydrate. */}
+        {(isMobile || !isClient) && (
+          <div className="flex min-h-11 flex-wrap items-center gap-3 lg:hidden">
             <button type="button" className="btn" onClick={() => setDrawerOpen(true)}>
               <SlidersHorizontal aria-hidden className="size-5" />
               Tùy chọn
             </button>
-            {extras}
+            {isMobile && extras}
           </div>
         )}
         {alert}

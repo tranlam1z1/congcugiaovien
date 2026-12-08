@@ -76,6 +76,17 @@ export const SENTENCES = [
   'Cả nhà cùng ăn cơm.', 'Bạn Nam vẽ rất đẹp.', 'Sân trường em nhiều cây.', 'Chú mèo nằm ngủ.',
 ];
 
+/** Tiếng Việt lớp 1 tăng dần: học kì I học c/k và câu ngắn, sau đó thêm g/gh rồi ng/ngh. */
+export function grade1Language(week: number) {
+  const stage = week <= 12 ? 0 : week <= 24 ? 1 : 2;
+  return {
+    letters: ['c, k', 'c, k, g hoặc gh', 'c, k, g, gh, ng hoặc ngh'][stage]!,
+    // Học kì sau chỉ ôn phần mới học và phần liền trước.
+    spelling: SPELLING.slice(...([[0, 6], [0, 12], [6, 18]] as const)[stage]!),
+    sentences: SENTENCES.slice(...([[0, 4], [2, 7], [4, 10]] as const)[stage]!),
+  };
+}
+
 export const WRITING = [
   'Kể về một việc tốt em đã làm.', 'Tả một đồ dùng học tập của em.', 'Giới thiệu về một người thân trong gia đình.',
   'Kể về một buổi đi chơi mà em thích.', 'Tả một cây ở sân trường hoặc gần nhà em.', 'Nói về tình cảm của em với thầy cô.',
