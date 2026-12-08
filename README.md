@@ -155,12 +155,15 @@ Giai đoạn 3 đã có dùng thử Pro 7 ngày, mã giảm giá, trang doanh th
 Gói Trường: admin tạo ở `/admin`, người quản lý cấp ghế ở `/truong`. Từ vựng thêm ở `/admin` hiện trong thẻ từ vựng
 tiếng Anh; thư viện hình (PNG, lưu trong D1) hiện ở ô chọn ảnh của công cụ.
 
+Biên tập viên: thêm secret `EDITOR_EMAILS`; chỉ sửa được từ vựng, thư viện hình, góp ý (áp dụng ngay, chưa có
+gửi duyệt). Nhật ký và sao lưu nội dung ở `/admin`.
+
 `/admin` kiểm quyền ở server theo `ADMIN_EMAILS`; nên bọc thêm Cloudflare Access (PRD mục 7).
 
 ## Chưa làm
 
 Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); các công cụ giai đoạn 3–4 chưa có unit test. Mục 6–7 còn: logo và thư viện chung của trường, mã mời, tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, lưu nội dung, email biên nhận và nhắc gia hạn, giới hạn số đề / tên
 học sinh / Word / logo theo gói, tách bundle theo quyền, 
-xuất bản có phiên bản, nhật ký, vai trò biên tập viên. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
+xuất bản có phiên bản và gửi duyệt. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
 Playwrite VN). Email liên hệ ở
 [src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

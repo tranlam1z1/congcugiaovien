@@ -119,3 +119,48 @@ describe('ngân hàng từ vựng và thư viện hình', () => {
     expect(await json('/api/library')).toEqual([]);
   });
 });
+
+describe('biên tập viên, nhật ký, sao lưu', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  const image = { name: 'Sao', source: 'Tự vẽ', license: 'CC0', data: png };
+
+  test('biên tập viên chỉ sửa từ vựng, thư viện, góp ý', async () => {
+    env.EDITOR_EMAILS = 'bt@x.vn';
+    const editor = await login('bt@x.vn');
+    expect((await json('/api/me', { cookie: editor })).user).toMatchObject({ admin: false, editor: true });
+    expect(await status('/api/admin/library', { cookie: editor, body: image })).toBe(204);
+    expect(await status('/api/admin/feedback', { cookie: editor })).toBe(200);
+    for (const path of ['users', 'config', 'backup', 'audit', 'revenue']) {
+      expect(await status(`/api/admin/${path}`, { cookie: editor })).toBeGreaterThanOrEqual(403);
+    }
+    expect(await status('/api/admin/content', { cookie: editor, body: {} })).toBe(403);
+  });
+
+  test('nhật ký ghi ai làm gì, không chép dữ liệu ảnh, không ghi thao tác lỗi', async () => {
+    const admin = await login('chu@x.vn');
+    await call('/api/admin/library', { cookie: admin, body: image });
+    await call('/api/admin/library', { cookie: admin, body: { ...image, license: '' } });
+    const log = await json('/api/admin/audit', { cookie: admin });
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ email: 'chu@x.vn', action: 'library' });
+    expect(log[0].detail).not.toContain('base64');
+  });
+
+  test('sao lưu rồi nhập lại; file hỏng thì không đổi gì', async () => {
+    const admin = await login('chu@x.vn');
+    const packs = [{ grade: 3, topic: 'Tết', text: 'a' }];
+    await call('/api/admin/vocab', { cookie: admin, body: { packs } });
+    await call('/api/admin/library', { cookie: admin, body: image });
+    const backup = await json('/api/admin/backup', { cookie: admin });
+    expect(backup).toMatchObject({ vocab: packs, library: [image] });
+
+    await call('/api/admin/vocab', { cookie: admin, body: { packs: [] } });
+    const broken = { ...backup, library: [{ ...image, license: '' }] };
+    expect(await status('/api/admin/backup', { cookie: admin, body: broken })).toBe(400);
+    expect(await json('/api/vocab')).toEqual([]);
+
+    expect(await status('/api/admin/backup', { cookie: admin, body: backup })).toBe(204);
+    expect(await json('/api/vocab')).toEqual(packs);
+    expect(await json('/api/library')).toHaveLength(1);
+  });
+});

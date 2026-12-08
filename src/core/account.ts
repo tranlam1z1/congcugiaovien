@@ -19,6 +19,7 @@ export type Me = {
     plan: 'free' | 'pro';
     proUntil: string | null;
     admin: boolean;
+    editor?: boolean;
   } | null;
   config: Config;
   usedToday?: number;
