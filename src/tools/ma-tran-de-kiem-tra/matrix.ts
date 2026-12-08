@@ -42,9 +42,14 @@ export function totals(topics: Topic[], points: Record<Level, number>) {
   ) as Record<Level, number>;
   const questions = LEVELS.reduce((sum, l) => sum + counts[l], 0);
   const score = round(LEVELS.reduce((sum, l) => sum + scores[l], 0));
-  const ratios = Object.fromEntries(
-    LEVELS.map((l) => [l, score ? Math.round((scores[l] / score) * 100) : 0]),
-  ) as Record<Level, number>;
+  // Làm tròn theo phần dư lớn nhất để ba tỉ lệ cộng đúng 100.
+  const exact = (l: Level) => (score ? (scores[l] / score) * 100 : 0);
+  const ratios = Object.fromEntries(LEVELS.map((l) => [l, Math.floor(exact(l))])) as Record<Level, number>;
+  const missing = score ? 100 - LEVELS.reduce((sum, l) => sum + ratios[l], 0) : 0;
+  [...LEVELS]
+    .sort((a, b) => (exact(b) % 1) - (exact(a) % 1))
+    .slice(0, missing)
+    .forEach((l) => ratios[l]++);
   const rowScore = (t: Topic) => round(LEVELS.reduce((sum, l) => sum + t[l] * points[l], 0));
   const rowCount = (t: Topic) => t.nb + t.th + t.vd;
   return { counts, scores, ratios, questions, score, rowScore, rowCount };
