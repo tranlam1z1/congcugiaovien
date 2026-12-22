@@ -75,7 +75,8 @@
 }
 
 @theme inline {
-  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-sans: 'Nunito Sans Variable', system-ui, sans-serif;
+  --font-display: 'Nunito Variable', system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-subtle: var(--subtle);
@@ -94,6 +95,11 @@
     color: var(--ink);
     font-size: 1rem;
     line-height: 1.6;
+  }
+
+  /* Tiêu đề trong phiếu A4 giữ font in. */
+  :where(h1, h2, h3):not(:where(.a4-page *)) {
+    font-family: var(--font-display);
   }
 
   :focus-visible {
@@ -372,4 +378,96 @@
 #cong-cu ~ .section {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
+}
+
+/*
+ * Hiệu ứng trang chủ. Fill "backwards": chạy xong không giữ translate, tránh tạo lớp xếp chồng
+ * làm danh sách gợi ý của ô tìm kiếm bị nút bên dưới đè lên.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 1.25rem;
+    }
+  }
+
+  /* Banner không ẩn chữ lúc đầu: ẩn thì trình duyệt tính trang hiện chậm thêm vài giây (LCP). */
+  @keyframes slide-up {
+    from {
+      translate: 0 1.25rem;
+    }
+  }
+
+  /* Banner: từng dòng trồi lên lần lượt, phiếu mẫu vào sau cùng. */
+  .hero-bg > div > div > * {
+    animation: slide-up 0.5s ease-out backwards;
+  }
+  .hero-bg > div > div > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .hero-bg > div > div > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .hero-bg > div > div > :nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .hero-bg > div > div > :nth-child(5) {
+    animation-delay: 0.24s;
+  }
+  .hero-bg > div > div > :nth-child(6) {
+    animation-delay: 0.3s;
+  }
+  .hero-bg > div > div:last-child > * {
+    animation-delay: 0.2s;
+  }
+
+  /* Cuộn tới đâu hiện tới đó. Trình duyệt chưa hỗ trợ thì hiện sẵn như cũ. */
+  @supports (animation-timeline: view()) {
+    .section .section-head,
+    .section ul.grid > li,
+    .section details.card {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+
+  .section li.card {
+    transition:
+      translate 0.2s,
+      border-color 0.2s;
+  }
+  .section li.card:hover {
+    border-color: var(--accent);
+    translate: 0 -4px;
+  }
+
+  .btn,
+  .toggle,
+  .chip {
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s,
+      scale 0.1s;
+  }
+  .btn:active:not(:disabled),
+  .toggle:active,
+  .chip:active {
+    scale: 0.97;
+  }
+
+  .btn svg,
+  .link svg {
+    transition: translate 0.2s;
+  }
+  .btn:hover svg.lucide-arrow-right,
+  .link:hover svg.lucide-arrow-right {
+    translate: 4px 0;
+  }
+
+  details[open] > summary + p {
+    animation: rise 0.25s ease-out;
+  }
 }
