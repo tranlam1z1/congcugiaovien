@@ -8,7 +8,7 @@ export function Users() {
   const [q, setQ] = useState('');
   const [days, setDays] = useState(30);
   const [reason, setReason] = useState('');
-  const { data, send, status } = useAdmin<User[]>(`admin/users?q=${encodeURIComponent(q)}`);
+  const { data, send, status, busy } = useAdmin<User[]>(`admin/users?q=${encodeURIComponent(q)}`);
   const act = (id: number, action: string) => send('admin/users', { id, action, days, reason });
   return (
     <>
@@ -26,15 +26,23 @@ export function Users() {
             <td>{u.pro_until ?? '—'}</td>
             <td>{u.used_month}</td>
             <td className="flex flex-wrap gap-2">
-              <button type="button" className="btn" disabled={!reason.trim()} onClick={() => act(u.id, 'grant')}>
+              <button type="button" className="btn" disabled={busy || !reason.trim()} onClick={() => act(u.id, 'grant')}>
                 Cấp Pro
               </button>
-              <button type="button" className="btn" onClick={() => act(u.id, u.locked ? 'unlock' : 'lock')}>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() =>
+                  u.locked ? act(u.id, 'unlock') : confirm(`Khoá tài khoản ${u.email}?`) && act(u.id, 'lock')
+                }
+              >
                 {u.locked ? 'Mở khoá' : 'Khoá'}
               </button>
               <button
                 type="button"
                 className="btn"
+                disabled={busy}
                 onClick={() => confirm(`Xoá hẳn tài khoản ${u.email}?`) && act(u.id, 'delete')}
               >
                 Xoá

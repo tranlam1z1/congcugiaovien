@@ -117,7 +117,10 @@ export function Settings() {
           value={holidayLines}
           placeholder="2027-02-06 Nghỉ Tết"
           hint="Mỗi dòng: năm-tháng-ngày rồi tên."
-          onChange={setHolidayText}
+          onChange={(text) => {
+            setHolidayText(text);
+            setConfig(config); // Đánh dấu có thay đổi chưa lưu.
+          }}
         />
         <p className="text-muted">Thông tin site mới được ghi lại, chưa hiện trên web.</p>
       </fieldset>

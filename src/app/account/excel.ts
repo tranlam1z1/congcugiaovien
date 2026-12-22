@@ -1,5 +1,11 @@
 /** Đọc, ghi bảng Excel ở trang quản trị. */
+const MAX_CELL = 32_767; // Trần của Excel; dài hơn thì file mở ra báo hỏng.
+
 export async function saveSheet(name: string, head: string[], rows: string[][], widths: number[]) {
+  const long = rows.findIndex((row) => row.some((value) => value.length > MAX_CELL));
+  if (long >= 0) {
+    throw new Error(`Dòng ${long + 2} (${rows[long]!.slice(0, 2).join(', ').slice(0, 80)}) dài quá ${MAX_CELL} ký tự, Excel không chứa được. Rút gọn hoặc bỏ dòng này rồi tải lại.`);
+  }
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   await writeXlsxFile(
     [

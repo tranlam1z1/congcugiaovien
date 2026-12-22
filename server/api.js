@@ -323,7 +323,7 @@ export async function handle(request, env, fetch = globalThis.fetch) {
     }
     const response = await route(context);
     if (admin && request.method === 'POST') {
-      await logAction(env.DB, context.user.email, url.pathname.slice('/api/admin/'.length), context.body);
+      await logAction(env.DB, context.user.email, url.pathname.slice('/api/admin/'.length), context.logged ?? context.body);
     }
     return response;
   } catch (error) {

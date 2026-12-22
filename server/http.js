@@ -31,6 +31,13 @@ export const run = (db, sql, ...values) => db.prepare(sql).bind(...values).run()
 /** Ngày theo giờ Việt Nam, để lượt dùng đặt lại lúc nửa đêm. */
 export const today = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
+/** Ngày có thật dạng năm-tháng-ngày. So lại chuỗi để loại ngày như 30/02. */
+export function isDay(value) {
+  const date = String(value);
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(+parsed) && parsed.toISOString().startsWith(date);
+}
+
 export const SLUG = /^[a-z0-9-]{1,60}$/;
 
 export async function hmac(key, text) {

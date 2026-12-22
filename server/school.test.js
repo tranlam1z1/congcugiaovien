@@ -86,6 +86,18 @@ describe('gói Trường', () => {
     expect((await json('/api/me', { cookie: lan })).user.plan).toBe('free');
   });
 
+  test('hạn dùng phải là ngày có thật; sửa trường đã xoá thì báo lỗi', async () => {
+    const admin = await login('chu@x.vn');
+    const save = (extra) => status('/api/admin/schools', { cookie: admin, body: { ...SCHOOL, ...extra } });
+    expect(await save({ expires: '2027-99-99' })).toBe(400);
+    expect(await save({ expires: '2027-02-30' })).toBe(400);
+    expect(await save({ id: 99 })).toBe(404);
+    expect(await save({})).toBe(204);
+    const [{ id }] = await json('/api/admin/schools', { cookie: admin });
+    expect(await save({ id, name: 'Tên mới' })).toBe(204);
+    expect((await json('/api/admin/schools', { cookie: admin }))[0].name).toBe('Tên mới');
+  });
+
   test('người không quản lý không xem, không sửa được; gói hết hạn thì không cấp Pro', async () => {
     const { id, manager } = await setup({ expires: '2000-01-01' });
     const other = await login('la@x.vn');

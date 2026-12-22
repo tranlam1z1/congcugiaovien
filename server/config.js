@@ -1,5 +1,5 @@
 // Cấu hình gói, quyền, ghi đè công cụ và thông tin site.
-import { SLUG, check, first } from './http.js';
+import { SLUG, check, first, isDay } from './http.js';
 
 export const DEFAULT_CONFIG = {
   priceMonth: 49000,
@@ -46,10 +46,7 @@ function override(slug, value) {
 
 function holiday(value) {
   const date = String(value?.date);
-  const parsed = new Date(`${date}T00:00:00Z`);
-  // So lại chuỗi để loại ngày không có thật như 30/02.
-  const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(+parsed) && parsed.toISOString().startsWith(date);
-  check(real, 400, `Ngày lễ "${date}" phải có dạng năm-tháng-ngày.`);
+  check(isDay(date), 400, `Ngày lễ "${date}" phải có dạng năm-tháng-ngày.`);
   const name = text(value.name, 60, 'Tên ngày lễ');
   check(name, 400, `Ngày lễ ${date} chưa có tên.`);
   return { date, name };

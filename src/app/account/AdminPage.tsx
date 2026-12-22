@@ -12,6 +12,7 @@ import { Publish } from './AdminPublish';
 import { Library, Schools, Vocab } from './AdminSchool';
 import { Tools } from './AdminTools';
 import { Users } from './AdminUsers';
+import { confirmLeave } from './useDraft';
 
 const TABS = {
   overview: 'Tổng quan',
@@ -53,7 +54,7 @@ export default function AdminPage() {
             type="button"
             className={tab === id ? 'btn btn-primary' : 'btn'}
             aria-current={tab === id ? 'page' : undefined}
-            onClick={() => setTab(id)}
+            onClick={() => id !== tab && confirmLeave() && setTab(id)}
           >
             {TABS[id]}
           </button>

@@ -160,6 +160,33 @@ describe('tổng quan, người dùng, góp ý', () => {
     expect((await get('/api/admin/users', cookie))[0].used_month).toBe(3);
   });
 
+  test('nhật ký ghi email đã che khi xoá người dùng', async () => {
+    const cookie = await admin();
+    env.DB.sqlite.exec("INSERT INTO users (id, email) VALUES (9, 'lan.nguyen@x.vn')");
+    await call('/api/admin/users', { cookie, body: { id: 9, action: 'delete', days: 30, reason: '' } });
+    const [{ detail }] = await get('/api/admin/audit', cookie);
+    expect(JSON.parse(detail)).toEqual({ id: 9, action: 'delete', email: 'la***@x.vn' });
+  });
+
+  test('đơn và góp ý: tìm được mục cũ, tải thêm được', async () => {
+    const cookie = await admin();
+    env.DB.sqlite.exec("INSERT INTO users (id, email) VALUES (9, 'lan@x.vn')");
+    for (let i = 1; i <= 205; i++) {
+      env.DB.sqlite.exec(`INSERT INTO orders (code, user_id, period, amount) VALUES (${1000 + i}, ${i === 1 ? 9 : 1}, 'month', 49000)`);
+      env.DB.sqlite.exec(`INSERT INTO gop_y (subject, message, email) VALUES ('a', 'b', '${i === 1 ? 'Lan@x.vn' : ''}')`);
+    }
+    const codes = async (query) => (await get(`/api/admin/orders?${query}`, cookie)).orders.map((o) => o.code);
+    expect(await codes('')).toHaveLength(200);
+    expect(await codes('n=400')).toHaveLength(205);
+    expect(await codes('n=-1')).toHaveLength(200);
+    expect(await codes('q=1001')).toEqual([1001]);
+    expect(await codes('q=LAN@')).toEqual([1001]);
+    expect(await codes('q=%25')).toEqual([]);
+    expect(await get('/api/admin/feedback', cookie)).toHaveLength(200);
+    expect(await get('/api/admin/feedback?n=400', cookie)).toHaveLength(205);
+    expect((await get('/api/admin/feedback?q=lan@', cookie)).map((g) => g.id)).toEqual([1]);
+  });
+
   test('góp ý lưu ghi chú và công cụ, đổi trạng thái không xoá chúng', async () => {
     const cookie = await admin();
     env.DB.sqlite.exec("INSERT INTO gop_y (subject, message, email) VALUES ('a','b','')");

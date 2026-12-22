@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '@/core/account';
-import { Table, useAdmin } from './adminShared';
+import { Table, useAdmin, usePaged } from './adminShared';
 
 type Order = {
   code: number;
@@ -44,10 +44,12 @@ async function downloadOrders() {
 }
 
 export function Orders() {
-  const { data, send, status } = useAdmin<Data>('admin/orders');
+  const { query, search, more } = usePaged('Tìm theo mã đơn hoặc email');
+  const { data, send, status } = useAdmin<Data>(`admin/orders?${query}`);
   const [failed, setFailed] = useState(false);
   return (
     <>
+      {search}
       {status}
       <button
         type="button"
@@ -100,6 +102,7 @@ export function Orders() {
           </tr>
         ))}
       </Table>
+      {more(data?.orders.length)}
       <h2 className="heading-2">Log webhook</h2>
       <Table head={['Lúc (UTC)', 'Mã đơn', 'Kết quả']}>
         {data?.log.map((row) => (

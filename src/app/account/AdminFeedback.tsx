@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SelectField, TextAreaField } from '@/components/fields';
 import { TOOLS } from '@/core/registry';
-import { useAdmin } from './adminShared';
+import { useAdmin, usePaged } from './adminShared';
 
 type Note = {
   id: number;
@@ -36,11 +36,13 @@ function InternalNote({ saved, onSave }: { saved: string; onSave: (note: string)
 }
 
 export function Feedback() {
-  const { data, send, status } = useAdmin<Note[]>('admin/feedback');
+  const { query, search, more } = usePaged('Tìm theo email người gửi');
+  const { data, send, status } = useAdmin<Note[]>(`admin/feedback?${query}`);
   return (
     <>
+      {search}
       {status}
-      {data?.length === 0 && <p>Chưa có góp ý.</p>}
+      {data?.length === 0 && <p>Không có góp ý nào.</p>}
       <ul className="flex max-w-3xl flex-col gap-3">
         {data?.map((note) => (
           <li key={note.id} className="card flex flex-col gap-2 p-4">
@@ -65,6 +67,7 @@ export function Feedback() {
           </li>
         ))}
       </ul>
+      {more(data?.length)}
     </>
   );
 }

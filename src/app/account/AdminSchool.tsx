@@ -3,7 +3,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { NumberField, TextAreaField, TextField } from '@/components/fields';
 import { ImageField } from '@/components/ImageField';
 import type { CustomPack } from '@/core/vocab/custom';
-import type { LibraryImage } from '@/core/library';
+import { MAX_IMAGE_CHARS, type LibraryImage } from '@/core/library';
 import { Table, useAdmin } from './adminShared';
 import { readRows, saveSheet } from './excel';
 import { useDraft } from './useDraft';
@@ -23,11 +23,11 @@ const NEW_SCHOOL = { id: 0, name: '', seats: 20, manager: '', expires: '', note:
 
 export function Schools() {
   const [draft, setDraft] = useState(NEW_SCHOOL);
-  const { data, send, status } = useAdmin<School[]>('admin/schools');
+  const { data, send, status, busy } = useAdmin<School[]>('admin/schools');
   const set = (patch: Partial<typeof NEW_SCHOOL>) => setDraft({ ...draft, ...patch });
-  const save = (event: FormEvent) => {
+  const save = async (event: FormEvent) => {
     event.preventDefault();
-    send('admin/schools', draft);
+    if (await send('admin/schools', draft)) setDraft(NEW_SCHOOL);
   };
   return (
     <>
@@ -37,7 +37,7 @@ export function Schools() {
         <TextField label="Email người quản lý" value={draft.manager} onChange={(manager) => set({ manager })} />
         <TextField label="Hết hạn" value={draft.expires} onChange={(expires) => set({ expires })} hint="Dạng 2027-12-31" />
         <TextField label="Ghi chú hợp đồng, hóa đơn" value={draft.note} onChange={(note) => set({ note })} />
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           {draft.id ? 'Lưu thay đổi' : 'Tạo gói'}
         </button>
         {!!draft.id && (
@@ -57,7 +57,7 @@ export function Schools() {
             <td>{s.manager}</td>
             <td>{s.expires}</td>
             <td className="flex flex-wrap gap-2">
-              <button type="button" className="btn" onClick={() => setDraft(s)}>
+              <button type="button" className="btn" disabled={busy} onClick={() => setDraft(s)}>
                 Sửa
               </button>
               <button
@@ -151,20 +151,20 @@ const NEW_IMAGE = { name: '', source: '', license: '', data: '' };
 
 export function Library() {
   const [draft, setDraft] = useState(NEW_IMAGE);
-  const { data, send, status } = useAdmin<LibraryImage[]>('library');
+  const { data, send, status, busy } = useAdmin<LibraryImage[]>('library');
   const set = (patch: Partial<typeof NEW_IMAGE>) => setDraft((old) => ({ ...old, ...patch }));
-  const save = (event: FormEvent) => {
+  const save = async (event: FormEvent) => {
     event.preventDefault();
-    send('admin/library', draft);
+    if (await send('admin/library', draft)) setDraft(NEW_IMAGE);
   };
   return (
     <>
       <form className="flex flex-wrap items-end gap-3" onSubmit={save}>
-        <ImageField label="Chọn ảnh" value={draft.data} onChange={(image) => set({ data: image })} />
+        <ImageField label="Chọn ảnh" maxChars={MAX_IMAGE_CHARS} value={draft.data} onChange={(image) => set({ data: image })} />
         <TextField label="Tên" value={draft.name} onChange={(name) => set({ name })} />
         <TextField label="Nguồn" value={draft.source} onChange={(source) => set({ source })} />
         <TextField label="Giấy phép" value={draft.license} onChange={(license) => set({ license })} />
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Thêm vào thư viện
         </button>
       </form>
