@@ -84,7 +84,7 @@ export type Line = {
   revision: number;
 };
 
-export function buildLines(classId: number, students: Student[], settings: Settings): Line[] {
+export function buildLines(classId: number, students: Student[], settings: Settings, extra?: Record<string, string[]>): Line[] {
   const seen = new Map<string, number>();
   return students.map(({ name }) => {
     const occurrence = seen.get(name) ?? 0;
@@ -100,13 +100,14 @@ export function buildLines(classId: number, students: Student[], settings: Setti
       : composeComment(
           { ...settings, name, study, quality },
           hashText(`${settings.seed}|${key}|${revision}`),
+          extra,
         );
     return { key, name, study, quality, comment, edited, revision };
   });
 }
 
 /** Lần viết lại kế tiếp cho ra câu khác câu đang có (giữ nguyên mức). */
-export function rewritten(line: Line, settings: Settings): StudentRecord {
+export function rewritten(line: Line, settings: Settings, extra?: Record<string, string[]>): StudentRecord {
   const record = settings.records[line.key] ?? {};
   let revision = line.revision;
   for (let i = 0; i < 20; i++) {
@@ -114,6 +115,7 @@ export function rewritten(line: Line, settings: Settings): StudentRecord {
     const next = composeComment(
       { ...settings, name: line.name, study: line.study, quality: line.quality },
       hashText(`${settings.seed}|${line.key}|${revision}`),
+      extra,
     );
     if (next !== line.comment) break;
   }

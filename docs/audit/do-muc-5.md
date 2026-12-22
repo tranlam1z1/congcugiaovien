@@ -40,4 +40,9 @@ Chưa kiểm bằng tay: điều hướng bàn phím, viền focus, trình đọ
 ## Chưa đo
 
 - In lệch dưới 0,5 mm: cần in thử bằng máy in thật (Chrome/Edge, tỉ lệ 100%).
-- Safari, Firefox, màn hình tivi 1920 px.
+- Safari thật trên máy Mac, iPhone (mới thử bằng WebKit của Playwright).
+
+## Bổ sung 2026-12-22
+
+- Mở 72 trang bằng Firefox và WebKit ở 1280 px, Chrome ở 1920 px: không lỗi script, không tràn ngang.
+- Trang chủ mới từng tụt còn 56 điểm (LCP 6,2 giây) vì chữ banner bắt đầu từ trong suốt; đã sửa. Font viết tay của khung dùng thử chỉ tải sau khi trang tải xong.

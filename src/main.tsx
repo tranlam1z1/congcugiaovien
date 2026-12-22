@@ -1,3 +1,5 @@
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/nunito-sans';
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/400-italic.css';
 import '@fontsource/be-vietnam-pro/500.css';

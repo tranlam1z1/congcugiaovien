@@ -1,32 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { readConfig, saveConfig } from './config.js';
+import { cleanConfig } from './config.js';
 
 const BASE = { priceMonth: 49000, priceYear: 399000, limitGuest: 5, limitFree: 30, access: {} };
 
-function fakeDb() {
-  let value;
-  return {
-    prepare: () => ({
-      bind: (...args) => ({
-        run: async () => void (value = args[0]),
-        first: async () => (value ? { value } : null),
-      }),
-    }),
-  };
-}
+const clean = (extra) => cleanConfig({ ...BASE, ...extra });
 
-async function roundTrip(extra) {
-  const DB = fakeDb();
-  await saveConfig({ env: { DB }, body: { ...BASE, ...extra } });
-  return readConfig(DB);
-}
-
-describe('saveConfig', () => {
-  it('bản cũ không có trường mới vẫn lưu được và không thêm gì', async () => {
-    expect(await roundTrip({})).toEqual(BASE);
+describe('cleanConfig', () => {
+  it('bản cũ không có trường mới vẫn lưu được và không thêm gì', () => {
+    expect(clean({})).toEqual(BASE);
   });
 
-  it('lưu ghi đè công cụ, tên gói, giới hạn và thông tin site', async () => {
+  it('lưu ghi đè công cụ, tên gói, giới hạn và thông tin site', () => {
     const extra = {
       tools: { sudoku: { hidden: true, order: 2, badge: 'featured', keywords: ['so doku'] } },
       planNames: { pro: 'Giáo viên' },
@@ -38,11 +22,11 @@ describe('saveConfig', () => {
       schoolYear: '2026-2027',
       holidays: [{ date: '2027-02-06', name: 'Tết' }],
     };
-    expect(await roundTrip(extra)).toEqual({ ...BASE, ...extra });
+    expect(clean(extra)).toEqual({ ...BASE, ...extra });
   });
 
-  it('bỏ trường trống và ghi đè rỗng', async () => {
-    const config = await roundTrip({
+  it('bỏ trường trống và ghi đè rỗng', () => {
+    const config = clean({
       tools: { sudoku: { hidden: false, keywords: [' '] } },
       planNames: { pro: '  ' },
       siteName: '',
@@ -62,7 +46,7 @@ describe('saveConfig', () => {
     { contactEmail: 'khong-phai-email' },
     { schoolYear: '2026' },
     { holidays: [{ date: '2027-02-30', name: 'x' }] },
-  ])('từ chối %j', async (extra) => {
-    await expect(roundTrip(extra)).rejects.toMatchObject({ status: 400 });
+  ])('từ chối %j', (extra) => {
+    expect(() => clean(extra)).toThrow(expect.objectContaining({ status: 400 }));
   });
 });

@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { SelectField, TextField } from '@/components/fields';
 import { api, useMe, type Me } from '@/core/account';
 import { SavedList } from './SavedList';
+import { SignIn } from './SignIn';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 const date = (utc: string) => new Date(`${utc.replace(' ', 'T')}Z`).toLocaleDateString('vi-VN');
@@ -101,7 +102,7 @@ export default function AccountPage() {
   const logout = () =>
     act(async () => {
       await api('auth/logout', {});
-      setMe({ user: null, config: me.config });
+      setMe({ user: null, config: me.config, emailLogin: me.emailLogin });
     });
 
   const { user, config } = me;
@@ -129,13 +130,7 @@ export default function AccountPage() {
       {order && <p role="status">{paid ? 'Đã nhận thanh toán. Cảm ơn bạn!' : 'Đang chờ xác nhận thanh toán…'}</p>}
 
       {!user ? (
-        <>
-          <p>Đăng nhập để dùng thêm công cụ. Danh sách học sinh vẫn chỉ lưu trên máy bạn.</p>
-          {/* Liên kết thường: cần tải lại trang để sang Google. */}
-          <a href="/api/auth/google" className="btn btn-primary self-start">
-            Đăng nhập với Google
-          </a>
-        </>
+        <SignIn emailLogin={me.emailLogin} onSignedIn={setMe} />
       ) : (
         <>
           {!paying && (

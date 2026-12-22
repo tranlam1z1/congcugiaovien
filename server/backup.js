@@ -1,7 +1,7 @@
 // Nhật ký quản trị và sao lưu nội dung (PRD mục 6).
-import { saveContent } from './growth.js';
 import { all, check, reply, run } from './http.js';
-import { checkImage, MAX_IMAGES, saveVocab } from './library.js';
+import { checkImage, MAX_IMAGES } from './library.js';
+import { draftStatement, PART_KEYS } from './publish.js';
 
 export const logAction = (db, email, action, body) =>
   run(
@@ -27,18 +27,9 @@ export async function exportBackup({ env }) {
   });
 }
 
-/** Kiểm hết bằng đúng các hàm lưu, gom lệnh ghi rồi chạy một lượt: file hỏng thì không đổi gì. */
-export async function importBackup({ env, body }, saveConfig) {
-  const writes = [];
-  const later = {
-    prepare: (sql) => ({
-      bind: (...values) => ({ run: async () => writes.push(env.DB.prepare(sql).bind(...values)) }),
-    }),
-  };
-  const save = (saver, data) => saver({ env: { DB: later }, body: data });
-  if (body.config) await save(saveConfig, body.config);
-  if (body.content) await save(saveContent, body.content);
-  if (body.vocab) await save(saveVocab, { packs: body.vocab });
+/** Kiểm hết rồi mới ghi một lượt: file hỏng thì không đổi gì. Nội dung vào nháp, hình thêm ngay. */
+export async function importBackup({ env, body, user }) {
+  const writes = PART_KEYS.filter((key) => body[key]).map((key) => draftStatement(env.DB, user, key, body[key]));
 
   // Hình chỉ thêm cái còn thiếu, không xoá hình đang có.
   const existing = new Set((await all(env.DB, 'SELECT data FROM library')).map((row) => row.data));

@@ -142,19 +142,35 @@ function make(rng: Rng, kind: Kind, grade: Grade, range: number): Problem {
   }
 }
 
+/** Mẫu admin thêm: "đề | câu trả lời", dùng số của bài vừa sinh nên đáp án luôn đúng. */
+function fromTemplate(rng: Rng, template: string, problem: Problem): Problem {
+  const [name, friend] = rng.shuffle(NAMES) as [string, string];
+  const [unit, thing] = rng.pick(THINGS);
+  const [a = '', b = ''] = problem.calculation.split(/ [+−×:] /);
+  const values: Record<string, string> = { tên: name, bạn: friend, a, b, vật: `${unit} ${thing}` };
+  const fill = (text: string) => text.trim().replace(/\{(tên|bạn|a|b|vật)\}/g, (_, key: string) => values[key]!);
+  const [text = '', statement = ''] = template.normalize('NFC').split('|');
+  return { ...problem, text: fill(text), statement: fill(statement) || 'Kết quả là', unit };
+}
+
 export function generate(
   kinds: readonly Kind[],
   count: number,
   grade: Grade,
   range: number,
   seed: number,
+  templates: Record<string, string[]> = {},
 ): Problem[] {
   const rng = createRng(seed);
   const order = rng.shuffle(kinds);
   const seen = new Set<string>();
   const problems: Problem[] = [];
   for (let tries = 0; problems.length < count && tries < count * 30; tries++) {
-    const problem = make(rng, order[problems.length % order.length]!, grade, range);
+    const kind = order[problems.length % order.length]!;
+    const made = make(rng, kind, grade, range);
+    const extra = templates[kind];
+    // Có mẫu thêm thì khoảng một nửa số bài dùng mẫu đó.
+    const problem = extra?.length && rng.int(0, 1) ? fromTemplate(rng, rng.pick(extra), made) : made;
     const key = `${problem.calculation} ${problem.unit}`;
     if (seen.has(key)) continue;
     seen.add(key);

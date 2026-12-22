@@ -7,7 +7,7 @@ export function PictureSvg({
   fill,
   label,
   background = true,
-  stroke = 0.6,
+  stroke: strokeWidth = 0.6,
 }: {
   picture: Picture;
   /** Cạnh hình vuông (mm). */
@@ -21,8 +21,11 @@ export function PictureSvg({
   stroke?: number;
 }) {
   const regions = picture.regions.filter((r) => background || !r.background);
+  const { x, y, side } = picture.box ?? { x: 0, y: 0, side: 100 };
+  const unit = side / 100;
+  const stroke = strokeWidth * unit;
   return (
-    <svg data-picture={picture.id} width={`${width}mm`} height={`${width}mm`} viewBox="-1 -1 102 102">
+    <svg data-picture={picture.id} width={`${width}mm`} height={`${width}mm`} viewBox={`${x - unit} ${y - unit} ${side + 2 * unit} ${side + 2 * unit}`}>
       {regions.map((region, index) => (
         <path
           key={index}

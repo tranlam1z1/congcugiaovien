@@ -72,7 +72,7 @@ export function Tools() {
       </ul>
       {status && <p role="status">{status}</p>}
       <button type="submit" className="btn btn-primary self-start">
-        Lưu công cụ
+        Lưu nháp công cụ
       </button>
     </form>
   );

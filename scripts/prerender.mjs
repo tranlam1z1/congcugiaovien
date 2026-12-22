@@ -17,9 +17,10 @@ const template = await readFile(path.join(dist, 'index.html'), 'utf8');
 
 const assets = await readdir(path.join(dist, 'assets'));
 // Font giao diện tải cùng lúc với CSS, nếu không chữ đổi font sau khi vẽ và xô cả trang.
-const uiFonts = assets
-  .filter((f) => /^be-vietnam-pro-(latin|vietnamese)-[4-7]00-normal-.*.woff2$/.test(f))
-  .map((f) => `/assets/${f}`);
+const fontUrls = (pattern) => assets.filter((f) => pattern.test(f)).map((f) => `/assets/${f}`);
+const uiFonts = fontUrls(/^nunito(-sans)?-(latin|vietnamese)-wght-normal-.*\.woff2$/);
+// Font mặc định của phiếu in: chỉ trang có phiếu A4 mới cần.
+const sheetFonts = fontUrls(/^be-vietnam-pro-(latin|vietnamese)-[4-7]00-normal-.*\.woff2$/);
 
 /** Font phiếu in mà trang này dùng ngay: tải sớm, khỏi đợi chạy xong script. */
 function printFonts(html) {
@@ -59,11 +60,12 @@ function head(url, seo) {
   return tags.join('\n    ');
 }
 
+// Trang chủ không tải sớm font viết tay (hơn 600 KB) của khung dùng thử: chữ chính phải hiện trước.
 async function page(url, file, dataPath = url) {
   const html = await render(url);
   const output = template
     .replace(/<!--seo-start-->[\s\S]*<!--seo-end-->/, () =>
-      [head(url, seoFor(url)), ...[...uiFonts, ...printFonts(html)].map(preload)].join('\n    '),
+      [head(url, seoFor(url)), ...[...uiFonts, ...(html.includes('a4-page') ? sheetFonts : []), ...(url === '/' ? [] : printFonts(html))].map(preload)].join('\n    '),
     )
     .replace(
       '<div id="root"><!--app-html--></div>',

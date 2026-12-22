@@ -13,8 +13,9 @@ const PROMISES = [
 export function Hero() {
   const count = useTools().length;
   return (
-    <section className="hero-bg border-b border-line py-10 lg:py-16">
-      <div className="container-page grid items-center gap-10 lg:grid-cols-2">
+    // 69px = chiều cao header, để banner vừa khít màn hình đầu.
+    <section className="hero-bg flex items-center border-b border-line py-10 lg:min-h-[calc(100svh-69px)] lg:py-16">
+      <div className="container-page grid w-full items-center gap-10 lg:grid-cols-[5fr_7fr]">
         <div className="flex min-w-0 flex-col items-start gap-5">
           <p className="pill">
             <Sparkles aria-hidden className="size-4 shrink-0" />

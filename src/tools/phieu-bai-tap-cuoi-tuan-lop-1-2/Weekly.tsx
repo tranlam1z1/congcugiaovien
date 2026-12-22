@@ -3,6 +3,7 @@ import { FontFields, HeaderFields, SheetCountFields } from '@/components/CommonO
 import { COMMON_DEFAULTS, sheetNames } from '@/components/commonOptions';
 import { NumberField, SelectField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
+import { useBank } from '@/core/bank';
 import { intIn, oneOf } from '@/core/options';
 import { AnswerPages } from '@/core/print/AnswerPages';
 import { BlockPages, bodyHeights, BODY_WIDTH_MM, packBlocks, type Block, type HeaderOptions } from '@/core/print/BlockPages';
@@ -18,11 +19,11 @@ import { answersOf, exerciseBlocks } from '../phieu-luyen-tu-va-cau/blocks';
 import { generate as languageExercises, wordList, type Kind } from '../phieu-luyen-tu-va-cau/generator';
 import { answerOf as problemAnswer } from '../toan-loi-van-lop-1-3/generator';
 import type { Fraction, Part } from '../phieu-toan-lop-4-5/generator';
-import { grade1Language, weeklyMath, WEEKS, withBlank, WRITING, type WeekGrade } from './plan';
+import { grade1Language, parseWordKinds, weeklyMath, WEEKS, withBlank, WRITING, type WeekGrade } from './plan';
 
 type Sheet = { math: Block[]; language: Block[]; answers: string[] };
 
-function build(grade: WeekGrade, week: number, seed: number, large: boolean, font: PrintFont, trim: number): Sheet {
+function build(grade: WeekGrade, week: number, seed: number, large: boolean, font: PrintFont, trim: number, wordKinds: string): Sheet {
   const { em, line, factor } = textMetrics(large, font);
   const row = line * 1.3;
   const maxEm = BODY_WIDTH_MM / (em * factor * 1.08);
@@ -68,7 +69,7 @@ function build(grade: WeekGrade, week: number, seed: number, large: boolean, fon
   const heading = (content: string) => text(`Bài ${++number}. ${content}`, true, true);
 
   // Toán
-  const data = weeklyMath(grade, week, seed);
+  const data = weeklyMath(grade, week, seed, parseWordKinds(wordKinds));
   if (trim >= 2) {
     data.problems = data.problems.slice(0, 1);
     data.calculations = data.calculations.slice(0, 9);
@@ -182,10 +183,10 @@ function build(grade: WeekGrade, week: number, seed: number, large: boolean, fon
 }
 
 /** Mỗi môn phải gọn trong một trang: bớt nội dung đến khi vừa. */
-function fitted(grade: WeekGrade, week: number, seed: number, large: boolean, font: PrintFont, header: HeaderOptions) {
+function fitted(grade: WeekGrade, week: number, seed: number, large: boolean, font: PrintFont, header: HeaderOptions, wordKinds: string) {
   const { first, rest } = bodyHeights(header, large, font);
   for (let trim = 0; ; trim++) {
-    const sheet = build(grade, week, seed, large, font, trim);
+    const sheet = build(grade, week, seed, large, font, trim, wordKinds);
     const fits = [sheet.math, sheet.language].every((blocks) => packBlocks(blocks, first, rest).length === 1);
     if (fits || trim >= 5) return sheet;
   }
@@ -203,13 +204,14 @@ export default function Weekly({ tool, grades }: { tool: ToolMeta; grades: reado
   const title = options.title.trim() || fallbackTitle;
   const header = { title, school: options.school, showNameLine: options.showNameLine };
 
+  const wordKinds = useBank('cuoi-tuan').find((row) => row.group === `${grade}-${week}`)?.text ?? '';
   const sheets = useMemo(
     () =>
       sheetNames(options).map((studentName, index) => ({
         studentName,
-        ...fitted(grade, week, deriveSeed(options.seed + week * 101 + grade, index), options.largeText, font, header),
+        ...fitted(grade, week, deriveSeed(options.seed + week * 101 + grade, index), options.largeText, font, header, wordKinds),
       })),
-    [options.students, options.copies, options.seed, options.largeText, font, grade, week, title, options.school, options.showNameLine],
+    [options.students, options.copies, options.seed, options.largeText, font, grade, week, title, options.school, options.showNameLine, wordKinds],
   );
 
   return (

@@ -2,6 +2,7 @@ import { Download, Eraser, FileUp, ListPlus } from 'lucide-react';
 import { useState } from 'react';
 import { CheckboxField, NumberField, TextAreaField } from '@/components/fields';
 import { MAX_SURPRISES, MAX_TEAMS, type Options, type Settings } from './options';
+import { BankPicker } from '@/components/BankPicker';
 import { MAX_QUESTIONS, SAMPLE } from './questions';
 
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -106,6 +107,7 @@ export function QuestionFields({
           />
         </label>
       </div>
+      <BankPicker kind="cau-hoi" onPick={replace} />
       {status && <p role="status">{status}</p>}
     </>
   );

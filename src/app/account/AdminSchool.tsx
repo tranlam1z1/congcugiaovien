@@ -1,11 +1,14 @@
 /** Gói Trường, ngân hàng từ vựng, thư viện hình. */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { NumberField, TextAreaField, TextField } from '@/components/fields';
 import { ImageField } from '@/components/ImageField';
-import { api } from '@/core/account';
 import type { CustomPack } from '@/core/vocab/custom';
 import type { LibraryImage } from '@/core/library';
 import { Table, useAdmin } from './adminShared';
+import { readRows, saveSheet } from './excel';
+import { useDraft } from './useDraft';
+
+const VOCAB_HEAD = ['Lớp', 'Chủ đề', 'Từ vựng'];
 
 type School = {
   id: number;
@@ -73,22 +76,29 @@ export function Schools() {
 }
 
 export function Vocab() {
-  const [packs, setPacks] = useState<CustomPack[]>();
-  const [status, setStatus] = useState('');
-
-  useEffect(() => {
-    api<CustomPack[]>('vocab').then(setPacks, (cause: Error) => setStatus(cause.message));
-  }, []);
+  const { value: packs, setValue: setPacks, status, setStatus, save: saveDraft } = useDraft<CustomPack[]>('vocab');
 
   if (!packs) return <p role="status">{status || 'Đang tải…'}</p>;
 
   const set = (index: number, patch: Partial<CustomPack>) =>
     setPacks(packs.map((p, i) => (i === index ? { ...p, ...patch } : p)));
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault();
+    void saveDraft({ packs });
+  };
+  const exportExcel = () =>
+    saveSheet('tu-vung-tieng-anh.xlsx', VOCAB_HEAD, packs.map((p) => [String(p.grade), p.topic, p.text]), [8, 24, 80]).catch(
+      (cause: Error) => setStatus(cause.message),
+    );
+  const importExcel = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
     try {
-      await api('admin/vocab', { packs });
-      setStatus('Đã lưu, áp dụng ngay.');
+      const next = (await readRows(file, VOCAB_HEAD)).map(([grade = '', topic = '', text = '']) => ({ grade: Number(grade), topic, text }));
+      if (packs.length && !confirm(`Thay ${packs.length} chủ đề đang có bằng ${next.length} chủ đề trong file?`)) return;
+      setPacks(next);
+      setStatus(`Đã đọc ${next.length} chủ đề. Bấm Lưu nháp để giữ.`);
     } catch (cause) {
       setStatus((cause as Error).message);
     }
@@ -97,6 +107,15 @@ export function Vocab() {
   return (
     <form className="flex max-w-3xl flex-col gap-4" onSubmit={save}>
       <p>Chủ đề thêm ở đây hiện trong công cụ thẻ từ vựng tiếng Anh, cùng các chủ đề có sẵn.</p>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn" onClick={exportExcel}>
+          Tải Excel
+        </button>
+        <label className="btn cursor-pointer focus-within:outline-3 focus-within:outline-accent">
+          Nhập Excel
+          <input type="file" className="sr-only" accept=".xlsx" onChange={importExcel} />
+        </label>
+      </div>
       {packs.map((pack, index) => (
         <fieldset key={index} className="card flex flex-col gap-3 p-4">
           <NumberField label="Lớp" value={pack.grade} min={1} max={12} onChange={(grade) => set(index, { grade })} />
@@ -121,7 +140,7 @@ export function Vocab() {
           Thêm chủ đề
         </button>
         <button type="submit" className="btn btn-primary">
-          Lưu từ vựng
+          Lưu nháp
         </button>
       </div>
     </form>

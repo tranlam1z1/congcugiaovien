@@ -50,6 +50,11 @@ async function login(email) {
 const json = async (path, options) => (await call(path, options)).json();
 const status = async (path, options) => (await call(path, options)).status;
 
+async function publishAll(cookie) {
+  const { drafts } = await json('/api/admin/publish', { cookie });
+  for (const { id } of drafts) expect(await status('/api/admin/publish', { cookie, body: { id } })).toBe(204);
+}
+
 const SCHOOL = { name: 'TH Kim Đồng', seats: 2, manager: 'Hieu@x.vn', expires: '2999-12-31', note: '' };
 
 describe('gói Trường', () => {
@@ -100,6 +105,8 @@ describe('ngân hàng từ vựng và thư viện hình', () => {
     const packs = [{ grade: 3, topic: 'Tết', text: 'lantern|/ˈlæntən/|đèn lồng' }];
     expect(await status('/api/admin/vocab', { body: { packs } })).toBe(401);
     expect(await status('/api/admin/vocab', { cookie: admin, body: { packs } })).toBe(204);
+    expect(await json('/api/vocab')).toEqual([]);
+    await publishAll(admin);
     expect(await json('/api/vocab')).toEqual(packs);
     const bad = [{ ...packs[0], grade: 13 }];
     expect(await status('/api/admin/vocab', { cookie: admin, body: { packs: bad } })).toBe(400);
@@ -130,7 +137,7 @@ describe('biên tập viên, nhật ký, sao lưu', () => {
     expect((await json('/api/me', { cookie: editor })).user).toMatchObject({ admin: false, editor: true });
     expect(await status('/api/admin/library', { cookie: editor, body: image })).toBe(204);
     expect(await status('/api/admin/feedback', { cookie: editor })).toBe(200);
-    for (const path of ['users', 'config', 'backup', 'audit', 'revenue']) {
+    for (const path of ['users', 'config', 'backup', 'audit', 'revenue', 'publish', 'draft?key=config']) {
       expect(await status(`/api/admin/${path}`, { cookie: editor })).toBeGreaterThanOrEqual(403);
     }
     expect(await status('/api/admin/content', { cookie: editor, body: {} })).toBe(403);
@@ -150,16 +157,19 @@ describe('biên tập viên, nhật ký, sao lưu', () => {
     const admin = await login('chu@x.vn');
     const packs = [{ grade: 3, topic: 'Tết', text: 'a' }];
     await call('/api/admin/vocab', { cookie: admin, body: { packs } });
+    await publishAll(admin);
     await call('/api/admin/library', { cookie: admin, body: image });
     const backup = await json('/api/admin/backup', { cookie: admin });
     expect(backup).toMatchObject({ vocab: packs, library: [image] });
 
     await call('/api/admin/vocab', { cookie: admin, body: { packs: [] } });
+    await publishAll(admin);
     const broken = { ...backup, library: [{ ...image, license: '' }] };
     expect(await status('/api/admin/backup', { cookie: admin, body: broken })).toBe(400);
     expect(await json('/api/vocab')).toEqual([]);
 
     expect(await status('/api/admin/backup', { cookie: admin, body: backup })).toBe(204);
+    await publishAll(admin);
     expect(await json('/api/vocab')).toEqual(packs);
     expect(await json('/api/library')).toHaveLength(1);
   });
@@ -238,5 +248,55 @@ describe('gói Trường: mã mời, logo, thư viện chung', () => {
     for (const table of ['school_codes', 'school_logos', 'school_items']) {
       expect(await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first()).toEqual({ n: 0 });
     }
+  });
+});
+
+describe('nháp, xuất bản, khôi phục', () => {
+  const rows = (text) => [{ kind: 'danh-hieu', group: '', text }];
+  const save = (cookie, text) => status('/api/admin/bank', { cookie, body: { rows: rows(text) } });
+  const live = async () => (await json('/api/bank'))[0]?.text;
+
+  test('biên tập viên gửi nháp, admin duyệt đúng bản đã xem, khôi phục được', async () => {
+    env.EDITOR_EMAILS = 'bt@x.vn';
+    const editor = await login('bt@x.vn');
+    const admin = await login('chu@x.vn');
+    expect(await save(editor, 'Bản một')).toBe(204);
+    expect(await live()).toBeUndefined();
+    expect(await json('/api/admin/draft?key=bank', { cookie: editor })).toEqual({ draft: true, value: rows('Bản một') });
+    const { drafts } = await json('/api/admin/publish', { cookie: admin });
+    expect(drafts[0]).toMatchObject({ key: 'bank', by_email: 'bt@x.vn', live: [] });
+    expect(await status('/api/admin/publish', { cookie: editor, body: { id: drafts[0].id } })).toBe(403);
+
+    await save(editor, 'Bản hai');
+    expect(await status('/api/admin/publish', { cookie: admin, body: { id: drafts[0].id } })).toBe(409);
+    await publishAll(admin);
+    expect(await live()).toBe('Bản hai');
+
+    await save(admin, 'Bản ba');
+    await publishAll(admin);
+    const { versions } = await json('/api/admin/publish', { cookie: admin });
+    expect(versions).toHaveLength(2);
+    expect(await status('/api/admin/publish/restore', { cookie: admin, body: { id: versions[1].id } })).toBe(204);
+    expect(await live()).toBe('Bản hai');
+  });
+
+  test('lần xuất bản đầu giữ lại bản đang chạy từ trước', async () => {
+    const admin = await login('chu@x.vn');
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('bank', ?)").bind(JSON.stringify(rows('Cũ'))).run();
+    await save(admin, 'Mới');
+    await publishAll(admin);
+    const { versions } = await json('/api/admin/publish', { cookie: admin });
+    await status('/api/admin/publish/restore', { cookie: admin, body: { id: versions.at(-1).id } });
+    expect(await live()).toBe('Cũ');
+  });
+
+  test('tranh chỉ nhận đường nét, cần nguồn và giấy phép', async () => {
+    const admin = await login('chu@x.vn');
+    const picture = { kind: 'tranh', group: 'Cá', text: '0 0 24 24\nM1 1L5 5Z', source: 'Tự vẽ', license: 'CC0' };
+    const send = (patch) => status('/api/admin/bank', { cookie: admin, body: { rows: [{ ...picture, ...patch }] } });
+    expect(await send({})).toBe(204);
+    expect(await send({ license: '' })).toBe(400);
+    expect(await send({ text: '0 0 24 24\nM1 1"/><script>' })).toBe(400);
+    expect(await send({ kind: 'la' })).toBe(400);
   });
 });

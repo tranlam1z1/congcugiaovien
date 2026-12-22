@@ -1,3 +1,4 @@
+import { BankPicker } from '@/components/BankPicker';
 import { CheckboxField, SelectField, TextAreaField } from '@/components/fields';
 import {
   countUnusable,
@@ -131,6 +132,11 @@ export function ListFields({
       >
         Dùng danh sách mẫu
       </button>
+      <BankPicker
+        key={form}
+        kind={isSentences ? 'cau-tieng-viet' : 'tu-tieng-viet'}
+        onPick={(text) => onChange(isSentences ? { sentences: text } : { words: text })}
+      />
     </>
   );
 }

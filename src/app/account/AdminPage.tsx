@@ -2,11 +2,13 @@
 import { useState } from 'react';
 import { useMe } from '@/core/account';
 import { Audit } from './AdminAudit';
+import { Bank } from './AdminBank';
 import { Settings } from './AdminConfig';
 import { Feedback } from './AdminFeedback';
 import { ContentEditor, Coupons, Revenue } from './AdminGrowth';
 import { Orders } from './AdminOrders';
 import { Overview } from './AdminOverview';
+import { Publish } from './AdminPublish';
 import { Library, Schools, Vocab } from './AdminSchool';
 import { Tools } from './AdminTools';
 import { Users } from './AdminUsers';
@@ -23,12 +25,14 @@ const TABS = {
   content: 'Thông báo và trang',
   schools: 'Gói Trường',
   vocab: 'Từ vựng',
+  bank: 'Ngân hàng nội dung',
   library: 'Thư viện hình',
+  publish: 'Xuất bản',
   audit: 'Nhật ký và sao lưu',
 };
 type Tab = keyof typeof TABS;
 // Khớp EDITOR_PATHS ở server/api.js.
-const EDITOR_TABS: Tab[] = ['feedback', 'vocab', 'library'];
+const EDITOR_TABS: Tab[] = ['feedback', 'vocab', 'bank', 'library'];
 
 export default function AdminPage() {
   const [me] = useMe();
@@ -38,7 +42,7 @@ export default function AdminPage() {
   const tab = tabs.includes(chosen) ? chosen : tabs[0]!;
   const View = { overview: Overview, tools: Tools, users: Users, orders: Orders, feedback: Feedback, config: Settings,
     coupons: Coupons, revenue: Revenue, content: ContentEditor,
-    schools: Schools, vocab: Vocab, library: Library, audit: Audit }[tab];
+    schools: Schools, vocab: Vocab, bank: Bank, publish: Publish, library: Library, audit: Audit }[tab];
   return (
     <div className="flex flex-col gap-4">
       <h1 className="heading-1">Quản trị</h1>

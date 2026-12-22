@@ -27,6 +27,8 @@ export type Me = {
   config: Config;
   usedToday?: number;
   trialAvailable?: boolean;
+  /** Server đã cấu hình gửi email nên đăng nhập được bằng mã. */
+  emailLogin?: boolean;
   school?: { name: string } | null;
   manager?: boolean;
   orders?: { code: number; period: string; amount: number; status: string; created_at: string }[];

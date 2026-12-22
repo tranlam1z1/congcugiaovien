@@ -5,7 +5,7 @@
 import { createRng } from '@/core/rng';
 import { generate as mathQuestions, type MathConfig } from '../phieu-toan/generator';
 import { generate as advancedSections, type Kind as AdvancedKind } from '../phieu-toan-lop-4-5/generator';
-import { generate as wordProblems, type Kind as WordKind } from '../toan-loi-van-lop-1-3/generator';
+import { generate as wordProblems, KINDS as WORD_KINDS, type Kind as WordKind } from '../toan-loi-van-lop-1-3/generator';
 
 export type WeekGrade = 1 | 2 | 3 | 4;
 export const WEEKS = 35;
@@ -26,10 +26,16 @@ function basicFor(grade: 1 | 2 | 3, week: number): Basic {
 const noCarry = (op: string, a: number, b: number) =>
   op === 'add' ? (a % 10) + (b % 10) < 10 : a % 10 >= b % 10;
 
-export function weeklyMath(grade: WeekGrade, week: number, seed: number) {
+/** Dạng toán lời văn admin đặt cho tuần, viết "them, bot"; bỏ dạng lạ. */
+export const parseWordKinds = (text = ''): WordKind[] => {
+  const names = text.split(',').map((name) => name.trim());
+  return WORD_KINDS.filter((kind) => names.includes(kind));
+};
+
+export function weeklyMath(grade: WeekGrade, week: number, seed: number, override: WordKind[] = []) {
   const rng = createRng(seed);
   const pick = (kinds: WordKind[], level: 1 | 2 | 3, range: number) =>
-    wordProblems(kinds, 2, level, range, rng.int(1, 1e9));
+    wordProblems(override.length ? override : kinds, 2, level, range, rng.int(1, 1e9));
 
   if (grade === 4) {
     const kinds: AdvancedKind[] =

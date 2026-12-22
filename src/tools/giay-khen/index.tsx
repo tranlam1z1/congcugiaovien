@@ -1,5 +1,6 @@
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
 import { ColorField, SelectField, TextAreaField, TextField } from '@/components/fields';
+import { useBank } from '@/core/bank';
 import { ImageField } from '@/components/ImageField';
 import { ToolLayout } from '@/components/ToolLayout';
 import { linesOf, oneOf } from '@/core/options';
@@ -97,6 +98,7 @@ function Line({
 
 export default function GiayKhen({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
+  const awards = [...new Set([...AWARDS, ...useBank('danh-hieu').map((row) => row.text)])];
   const size = oneOf(options.size, ['a4', 'a5'] as const, 'a4');
   const border = oneOf(options.border, BORDERS.map((b) => b.id), 'khung-doi');
   const factor = fontFactor(getPrintFont(options.font));
@@ -155,8 +157,8 @@ export default function GiayKhen({ tool }: { tool: ToolMeta }) {
               />
               <SelectField
                 label="Danh hiệu chung"
-                value={AWARDS.includes(options.award) ? options.award : ''}
-                options={[...AWARDS.map((a) => ({ value: a, label: a })), { value: '', label: 'Tự nhập' }]}
+                value={awards.includes(options.award) ? options.award : ''}
+                options={[...awards.map((a) => ({ value: a, label: a })), { value: '', label: 'Tự nhập' }]}
                 onChange={(award) => patch({ award })}
               />
               <TextField label="Chữ danh hiệu" value={options.award} maxLength={60} onChange={(award) => patch({ award })} />

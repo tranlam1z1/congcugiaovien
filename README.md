@@ -149,14 +149,34 @@ Mặc định tắt. API ở [server/api.js](server/api.js), chạy qua Pages Fu
 5. Build với `VITE_ACCOUNTS=1` để có trang `/tai-khoan`, `/admin` và đếm lượt.
 6. Thêm `VITE_ENFORCE_ACCESS=1` để chặn theo gói, chỉ khi xong pháp lý (PRD mục 7).
 
+Ngoài Google, giáo viên đăng ký được bằng tên đăng nhập, mật khẩu, email, số điện thoại. Chạy lại lệnh ở
+bước 1 **trước khi** deploy (thiếu bảng `passwords` thì mọi phiên đăng nhập đều lỗi). Email và số điện thoại
+chưa được xác thực nên tài khoản kiểu này không có quyền quản trị, gói Trường, dùng thử Pro hay email biên nhận;
+đăng nhập Google hoặc mã email cùng địa chỉ sẽ bỏ mật khẩu và phiên cũ.
+
+Email (mã đăng nhập, biên nhận, nhắc gia hạn) gửi qua Resend: đặt secret `RESEND_API_KEY`, `EMAIL_FROM` (tên
+miền đã xác thực ở Resend). Thiếu thì form mã qua email tự ẩn. Nhắc gia hạn cần thêm secret `CRON_SECRET` và một
+dịch vụ hẹn giờ gọi mỗi ngày:
+
+```
+curl -X POST https://<tên-miền>/api/cron/nhac-gia-han -H "authorization: Bearer <CRON_SECRET>" -H "content-type: application/json" -d "{}"
+```
+
 Giai đoạn 3 đã có dùng thử Pro 7 ngày, mã giảm giá, trang doanh thu, thông báo trang chủ và trang tĩnh
-(chạy lại lệnh ở bước 1 để thêm bảng). Thông báo và trang tĩnh áp dụng ngay, chưa qua bước Xuất bản.
+(chạy lại lệnh ở bước 1 để thêm bảng).
+
+Cấu hình, công cụ, thông báo, trang tĩnh, từ vựng và ngân hàng nội dung lưu thành **nháp**; web chỉ đổi khi quản trị
+viên bấm Xuất bản ở `/admin` (xem chỗ khác nhau, 30 phiên bản gần nhất mỗi mục, khôi phục được). Thư viện hình vẫn áp dụng ngay.
+
+Ngân hàng nội dung ([bank.ts](src/core/bank.ts)) thêm vào kho có sẵn: câu nhận xét, mẫu toán lời văn, câu hỏi trò chơi,
+từ và câu tiếng Việt, thư mời, danh hiệu, dạng toán lời văn theo tuần, tranh tô màu SVG (chỉ `<path>`, mỗi vùng có id).
+Nhập, xuất bằng Excel. Thêm câu nhận xét làm lời nhận xét chưa sửa tay trên máy giáo viên đổi sang câu khác.
 
 Gói Trường: admin tạo ở `/admin`, người quản lý cấp ghế ở `/truong`. Từ vựng thêm ở `/admin` hiện trong thẻ từ vựng
 tiếng Anh; thư viện hình (PNG, lưu trong D1) hiện ở ô chọn ảnh của công cụ.
 
-Biên tập viên: thêm secret `EDITOR_EMAILS`; chỉ sửa được từ vựng, thư viện hình, góp ý (áp dụng ngay, chưa có
-gửi duyệt). Nhật ký và sao lưu nội dung ở `/admin`.
+Biên tập viên: thêm secret `EDITOR_EMAILS`; soạn nháp từ vựng và ngân hàng nội dung, sửa thư viện hình, góp ý;
+không tự xuất bản. Nhật ký và sao lưu nội dung ở `/admin`.
 
 Khi bật `VITE_ENFORCE_ACCESS`, In/PDF còn chặn số phiếu khác nhau (Khách 1, Free 3; thẻ bingo không giới hạn), tên học sinh in sẵn và
 logo trường; xuất Word/Excel/CSV cần gói Pro. Chỉ chặn ở trình duyệt.
@@ -178,7 +198,7 @@ Thêm sau đợt song song (chạy lại lệnh ở bước 1 để thêm bảng
 
 ## Chưa làm
 
-Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); tùy chọn còn thiếu so với PRD ghi ở `docs/audit/`. Mục 6–7 còn: tải font và tranh SVG (R2), các loại ngân hàng nội dung ngoài từ vựng tiếng Anh, nhập/xuất Excel, mã đăng nhập qua email, email biên nhận và nhắc gia hạn, tách bundle theo quyền, 
-xuất bản có phiên bản và gửi duyệt. Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
+Đã có đủ 60 công cụ của cả 4 giai đoạn, thêm 2 công cụ font XTT KCM (PRD mục 8); tùy chọn còn thiếu so với PRD ghi ở `docs/audit/`. Mục 6–7 còn: tải font lên
+(cần R2) và tách bundle theo quyền (trái với việc cho xem trước công cụ Pro và dùng offline, cần chốt lại). Cũng còn font tập viết HP001 (`tap-viet-chu` mặc định dùng font XTT KCM, vẫn chọn được
 Playwrite VN). Email liên hệ ở
 [src/core/site.ts](src/core/site.ts) còn trống nên chân trang chưa hiện liên kết.

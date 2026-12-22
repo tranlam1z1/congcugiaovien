@@ -12,7 +12,7 @@ const normalize = (code) => String(code ?? '').trim().toUpperCase();
 
 /** Nhớ theo mã băm email để xoá tài khoản rồi tạo lại không được thử thêm. */
 export async function trialAvailable(db, user) {
-  if (user.plan === 'pro') return false;
+  if (user.plan === 'pro' || !user.verified) return false;
   return !(await first(
     db,
     `SELECT 1 AS used FROM trials WHERE email_hash = ?
@@ -113,14 +113,14 @@ export async function revenue({ env }) {
 // ---------- Thông báo và trang tĩnh ----------
 
 const PAGES = ['about', 'privacy', 'faq'];
-const EMPTY = { notice: { text: '', link: '', from: '', to: '' }, pages: { about: '', privacy: '', faq: '' } };
+export const EMPTY_CONTENT = { notice: { text: '', link: '', from: '', to: '' }, pages: { about: '', privacy: '', faq: '' } };
 
 export async function readContent({ env }) {
   const row = await first(env.DB, "SELECT value FROM settings WHERE key = 'content'");
-  return reply(200, row ? JSON.parse(row.value) : EMPTY);
+  return reply(200, row ? JSON.parse(row.value) : EMPTY_CONTENT);
 }
 
-export async function saveContent({ env, body }) {
+export function cleanContent(body) {
   const text = (value, max) => {
     check(typeof value === 'string' && value.length <= max, 400, `Mỗi ô tối đa ${max} ký tự.`);
     return value;
@@ -132,15 +132,8 @@ export async function saveContent({ env, body }) {
   const { notice = {}, pages = {} } = body;
   const link = text(notice.link, 300);
   check(!link || /^(https:\/\/|\/(?![\/\\]))/.test(link), 400, 'Liên kết phải bắt đầu bằng / hoặc https://.');
-  const content = {
+  return {
     notice: { text: text(notice.text, 200), link, from: day(notice.from), to: day(notice.to) },
     pages: Object.fromEntries(PAGES.map((key) => [key, text(pages[key], 5000)])),
   };
-  await run(
-    env.DB,
-    `INSERT INTO settings (key, value) VALUES ('content', ?)
-     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
-    JSON.stringify(content),
-  );
-  return reply(204);
 }

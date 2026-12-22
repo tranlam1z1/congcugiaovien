@@ -20,10 +20,10 @@ export function Audit() {
   const restore = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !confirm('Nhập sẽ ghi đè cấu hình, thông báo, trang tĩnh và từ vựng đang chạy. Tiếp tục?')) return;
+    if (!file || !confirm('Nhập sẽ thay các bản nháp đang có bằng nội dung trong file và thêm hình còn thiếu. Web chỉ đổi khi bạn xuất bản. Tiếp tục?')) return;
     try {
       await api('admin/backup', JSON.parse(await file.text()));
-      setMessage('Đã nhập bản sao lưu.');
+      setMessage('Đã nhập thành bản nháp. Vào mục Xuất bản để áp dụng.');
     } catch (cause) {
       setMessage(cause instanceof SyntaxError ? 'File không phải JSON.' : (cause as Error).message);
     }

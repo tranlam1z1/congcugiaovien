@@ -154,7 +154,7 @@ export function About() {
       <section className="flex flex-col gap-2">
         <h2 className="heading-2">Nguồn font và biểu tượng</h2>
         <ul className="list-disc pl-6">
-          <li>Font Be Vietnam Pro, giấy phép SIL Open Font License 1.1.</li>
+          <li>Font Nunito, Nunito Sans và Be Vietnam Pro, giấy phép SIL Open Font License 1.1.</li>
           <li>Biểu tượng Lucide, giấy phép ISC.</li>
         </ul>
       </section>

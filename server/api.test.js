@@ -66,6 +66,12 @@ async function login(email, claims = {}) {
   return response.headers.getSetCookie().find((c) => c.startsWith('sid='))?.split(';')[0];
 }
 
+/** Xuất bản mọi bản nháp đang chờ. */
+async function publishAll(cookie) {
+  const { drafts } = await (await call('/api/admin/publish', { cookie })).json();
+  for (const { id } of drafts) expect((await call('/api/admin/publish', { cookie, body: { id } })).status).toBe(204);
+}
+
 const me = async (cookie) => (await call('/api/me', { cookie })).json();
 
 describe('đăng nhập', () => {
@@ -99,6 +105,7 @@ describe('lượt dùng', () => {
       cookie: admin,
       body: { priceMonth: 49000, priceYear: 399000, limitGuest: 5, limitFree: 2, access: {} },
     });
+    await publishAll(admin);
     const cookie = await login('lan@x.vn');
     const use = async () => (await call('/api/usage', { cookie, body: {} })).status;
     expect([await use(), await use(), await use()]).toEqual([204, 204, 429]);
@@ -234,6 +241,8 @@ describe('doanh thu và nội dung', () => {
     };
     expect((await call('/api/admin/content', { body })).status).toBe(401);
     expect((await call('/api/admin/content', { cookie: admin, body })).status).toBe(204);
+    expect((await (await call('/api/content')).json()).notice.text).toBe('');
+    await publishAll(admin);
     expect(await (await call('/api/content')).json()).toEqual(body);
     for (const link of ['javascript:alert(1)', '//xau.vn', '/\\xau.vn']) {
       const bad = { ...body, notice: { ...body.notice, link } };
@@ -277,5 +286,155 @@ describe('lưu nội dung', () => {
       expect((await save(cookie, extra)).status).toBe(400);
     }
     expect((await save(cookie, { data: { words: 'a'.repeat(30_000) } })).status).toBe(413);
+  });
+});
+
+describe('đăng ký bằng mật khẩu', () => {
+  const ACCOUNT = { username: 'colan', password: 'mat-khau-dai', email: 'Lan@x.vn', phone: '+84 912 345 678' };
+  const sid = (response) => response.headers.getSetCookie().find((c) => c.startsWith('sid='))?.split(';')[0];
+  const register = (change) => call('/api/auth/register', { body: { ...ACCOUNT, ...change } });
+  const signIn = (id, password = ACCOUNT.password) => call('/api/auth/login', { body: { id, password } });
+
+  test('đăng ký xong có phiên, đăng nhập được bằng tên hoặc email', async () => {
+    const response = await register();
+    expect(response.status).toBe(204);
+    expect((await me(sid(response))).user).toMatchObject({ email: 'lan@x.vn', name: 'colan', plan: 'free' });
+    expect(sid(await signIn('ColAn'))).toBeTruthy();
+    expect(sid(await signIn('lan@x.vn'))).toBeTruthy();
+    const row = env.DB.sqlite.prepare('SELECT phone, hash FROM passwords').get();
+    expect(row.phone).toBe('0912345678');
+    expect(row.hash).not.toContain(ACCOUNT.password);
+  });
+
+  test('từ chối dữ liệu sai, trùng, hoặc email đã có quyền', async () => {
+    for (const change of [{ username: 'a b' }, { password: 'ngan' }, { email: 'sai' }, { phone: '123' }]) {
+      expect((await register(change)).status).toBe(400);
+    }
+    expect((await register({ email: 'chu@x.vn' })).status).toBe(409);
+    await login('google@x.vn');
+    expect((await register({ email: 'google@x.vn' })).status).toBe(409);
+    await register();
+    expect((await register({ email: 'khac@x.vn' })).status).toBe(409);
+    expect((await register({ username: 'khac' })).status).toBe(409);
+    expect(env.DB.sqlite.prepare('SELECT count(*) AS n FROM users').get().n).toBe(2);
+  });
+
+  test('sai 5 lần thì tạm khoá', async () => {
+    await register();
+    for (let i = 0; i < 5; i++) expect((await signIn('colan', 'sai-mat-khau')).status).toBe(401);
+    expect((await signIn('colan')).status).toBe(429);
+    expect((await signIn('khong-co')).status).toBe(401);
+  });
+
+  test('email chưa xác thực: không được dùng thử, không có quyền quản trị', async () => {
+    const cookie = sid(await register());
+    expect((await me(cookie)).trialAvailable).toBe(false);
+    expect((await call('/api/trial', { cookie, body: {} })).status).toBe(409);
+    env.ADMIN_EMAILS = 'lan@x.vn';
+    expect((await call('/api/admin/users', { cookie })).status).toBe(403);
+  });
+
+  test('đăng nhập Google cùng email thì thu hồi mật khẩu và phiên cũ', async () => {
+    const stranger = sid(await register());
+    const owner = await login('lan@x.vn');
+    expect((await me(stranger)).user).toBeNull();
+    expect((await me(owner)).user.email).toBe('lan@x.vn');
+    expect((await signIn('colan')).status).toBe(401);
+  });
+});
+
+describe('mã đăng nhập, biên nhận, nhắc gia hạn qua email', () => {
+  let sent;
+  const post = async (url, init) => {
+    sent.push({ url, body: JSON.parse(init.body) });
+    return new Response('{}');
+  };
+  const mail = (path, body) => call(path, { body, fetch: post });
+  const code = () => sent.at(-1).body.subject.match(/\d{6}/)[0];
+  const sid = (response) => response.headers.getSetCookie()[0]?.split(';')[0];
+  beforeEach(() => {
+    sent = [];
+    Object.assign(env, { RESEND_API_KEY: 'r', EMAIL_FROM: 'web@x.vn', CRON_SECRET: 'cron' });
+  });
+
+  test('mã đúng dùng được một lần và có quyền theo email', async () => {
+    expect((await mail('/api/auth/code', { email: 'Chu@x.vn' })).status).toBe(204);
+    const body = { email: 'chu@x.vn', code: code() };
+    const response = await mail('/api/auth/code/login', body);
+    expect((await me(sid(response))).user).toMatchObject({ email: 'chu@x.vn', admin: true });
+    expect((await mail('/api/auth/code/login', body)).status).toBe(401);
+  });
+
+  test('sai 5 lần thì mã hỏng; xin mã liên tục bị chặn', async () => {
+    await mail('/api/auth/code', { email: 'lan@x.vn' });
+    const right = code();
+    const wrong = right === '000000' ? '111111' : '000000';
+    for (let i = 0; i < 5; i++) {
+      expect((await mail('/api/auth/code/login', { email: 'lan@x.vn', code: wrong })).status).toBe(401);
+    }
+    expect((await mail('/api/auth/code/login', { email: 'lan@x.vn', code: right })).status).toBe(401);
+    expect((await mail('/api/auth/code', { email: 'lan@x.vn' })).status).toBe(429);
+    const later = () => env.DB.sqlite.exec("UPDATE email_codes SET sent_at = datetime('now', '-2 minutes')");
+    for (let i = 0; i < 4; i++) {
+      later();
+      expect((await mail('/api/auth/code', { email: 'lan@x.vn' })).status).toBe(204);
+    }
+    later();
+    expect((await mail('/api/auth/code', { email: 'lan@x.vn' })).status).toBe(429);
+  });
+
+  test('mã qua email thu hồi mật khẩu người khác đã đặt', async () => {
+    const stranger = sid(
+      await mail('/api/auth/register', { username: 'colan', password: 'mat-khau-dai', email: 'lan@x.vn', phone: '0912345678' }),
+    );
+    expect((await call('/api/school', { cookie: stranger })).status).toBe(403);
+    await mail('/api/auth/code', { email: 'lan@x.vn' });
+    await mail('/api/auth/code/login', { email: 'lan@x.vn', code: code() });
+    expect((await me(stranger)).user).toBeNull();
+    expect((await mail('/api/auth/login', { id: 'colan', password: 'mat-khau-dai' })).status).toBe(401);
+  });
+
+  test('chưa cấu hình email thì báo 503 và trang biết để ẩn', async () => {
+    delete env.RESEND_API_KEY;
+    expect((await mail('/api/auth/code', { email: 'lan@x.vn' })).status).toBe(503);
+    expect((await me()).emailLogin).toBe(false);
+  });
+
+  test('nhắc 7 ngày rồi 1 ngày, mỗi mốc một lần, cần khoá', async () => {
+    await login('lan@x.vn');
+    const until = (time) => env.DB.sqlite.prepare("UPDATE users SET pro_until = datetime('now', ?)").run(time);
+    const cron = (key) =>
+      handle(
+        new Request('https://web.vn/api/cron/nhac-gia-han', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+          body: '{}',
+        }),
+        env,
+        post,
+      );
+    until('+5 days');
+    expect((await cron('sai')).status).toBe(401);
+    expect(await (await cron('cron')).json()).toEqual({ sent: 1 });
+    expect(sent[0].body[0].to).toEqual(['lan@x.vn']);
+    expect(await (await cron('cron')).json()).toEqual({ sent: 0 });
+    until('+20 hours');
+    expect(await (await cron('cron')).json()).toEqual({ sent: 1 });
+  });
+
+  test('webhook gửi một biên nhận; email lỗi vẫn kích hoạt', async () => {
+    const cookie = await login('lan@x.vn');
+    const { id } = env.DB.sqlite.prepare('SELECT id FROM users').get();
+    const pay = async (orderCode, fetch) => {
+      env.DB.sqlite.prepare("INSERT OR IGNORE INTO orders (code, user_id, period, amount) VALUES (?, ?, 'month', 49000)").run(orderCode, id);
+      const data = { orderCode, amount: 49000, code: '00' };
+      return call('/api/payos/webhook', { body: { data, signature: await hmac('checksum', signingString(data)) }, fetch });
+    };
+    await pay(1, post);
+    await pay(1, post);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.text).toContain('49.000');
+    expect((await pay(2, async () => new Response('', { status: 500 }))).status).toBe(200);
+    expect((await me(cookie)).orders.every((o) => o.status === 'paid')).toBe(true);
   });
 });

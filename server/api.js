@@ -1,28 +1,26 @@
 // API tài khoản, gói, thanh toán và quản trị (PRD mục 6, 7). Chạy trên Cloudflare Pages Functions + D1.
 // Không nhận dữ liệu học sinh: chỉ email, gói, đơn hàng, số lượt dùng.
 import { HttpError, SLUG, all, check, first, hmac, randomToken, reply, run, sha256, signingString, today } from './http.js';
-import { applyCoupon, deleteCoupon, listCoupons, readContent, revenue, saveContent, saveCoupon, startTrial, trialAvailable } from './growth.js';
+import { applyCoupon, deleteCoupon, listCoupons, readContent, revenue, saveCoupon, startTrial, trialAvailable } from './growth.js';
+import { cookie, login, loginWithCode, register, sendCode, startSession, verifiedUser } from './auth.js';
+import { mailReady, sendReminders } from './mail.js';
 import { exportBackup, importBackup, listAudit, logAction } from './backup.js';
-import { addImage, deleteImage, listImages, readVocab, saveVocab } from './library.js';
+import { readBank } from './bank.js';
+import { addImage, deleteImage, listImages, readVocab } from './library.js';
 import { addSaved, deleteSaved, listSaved } from './saved.js';
-import { readConfig, routes as configRoutes, saveConfig } from './config.js';
+import { readConfig } from './config.js';
+import { routes as publishRoutes } from './publish.js';
 import { routes as opsRoutes } from './ops.js';
 import { routes as profileRoutes } from './profile.js';
 import { routes as schoolRoutes, schoolOf } from './school.js';
 
 export { hmac, signingString };
 
-const SESSION_DAYS = 30;
-const MAX_SESSIONS = 3;
-
 const redirect = (location, cookies = []) => {
   const headers = new Headers({ location, 'cache-control': 'no-store' });
   for (const value of cookies) headers.append('set-cookie', value);
   return new Response(null, { status: 302, headers });
 };
-
-const cookie = (name, value, maxAge) =>
-  `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
 const readCookie = (request, name) =>
   request.headers
@@ -42,14 +40,24 @@ async function currentUser(request, env) {
   if (!token) return null;
   const user = await first(
     env.DB,
-    `SELECT u.id, u.email, u.name, u.pro_until, u.pro_until > datetime('now') AS pro
+    `SELECT u.id, u.email, u.name, u.pro_until, u.pro_until > datetime('now') AS pro,
+            NOT EXISTS (SELECT 1 FROM passwords WHERE user_id = u.id) AS verified
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.expires_at > datetime('now') AND u.locked = 0`,
     await sha256(token),
   );
   if (!user) return user;
-  const school = await schoolOf(env.DB, user.email);
-  return { ...user, school, plan: user.pro || school ? 'pro' : 'free', admin: listed(env.ADMIN_EMAILS, user.email), editor: listed(env.EDITOR_EMAILS, user.email) };
+  // Quyền gắn với email chỉ dành cho người đã chứng minh giữ email đó.
+  const verified = !!user.verified;
+  const school = verified ? await schoolOf(env.DB, user.email) : null;
+  return {
+    ...user,
+    verified,
+    school,
+    plan: user.pro || school ? 'pro' : 'free',
+    admin: verified && listed(env.ADMIN_EMAILS, user.email),
+    editor: verified && listed(env.EDITOR_EMAILS, user.email),
+  };
 }
 
 async function readJson(request, max = 20_000) {
@@ -114,35 +122,9 @@ async function finishLogin({ request, env, url, fetch }) {
     return redirect('/tai-khoan?loi=dang-nhap');
   }
 
-  const user = await first(
-    env.DB,
-    `INSERT INTO users (email, name) VALUES (?, ?)
-     ON CONFLICT (email) DO UPDATE SET name = excluded.name
-     RETURNING id, locked`,
-    claims.email.toLowerCase(),
-    String(claims.name ?? '').slice(0, 100),
-  );
+  const user = await verifiedUser(env.DB, claims.email.toLowerCase(), String(claims.name ?? '').slice(0, 100));
   if (user.locked) return redirect('/tai-khoan?loi=bi-khoa');
-
-  const token = randomToken();
-  await run(
-    env.DB,
-    `INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, datetime('now', ?))`,
-    await sha256(token),
-    user.id,
-    `+${SESSION_DAYS} days`,
-  );
-  // Tối đa 3 thiết bị: bỏ phiên cũ nhất.
-  await run(
-    env.DB,
-    `DELETE FROM sessions WHERE user_id = ?1 AND rowid NOT IN
-       (SELECT rowid FROM sessions WHERE user_id = ?1 ORDER BY rowid DESC LIMIT ${MAX_SESSIONS})`,
-    user.id,
-  );
-  return redirect('/tai-khoan', [
-    cookie('sid', token, SESSION_DAYS * 86400),
-    cookie('oauth_state', '', 0),
-  ]);
+  return redirect('/tai-khoan', [await startSession(env.DB, user.id), cookie('oauth_state', '', 0)]);
 }
 
 async function logout({ request, env }) {
@@ -156,7 +138,8 @@ async function logout({ request, env }) {
 async function me({ request, env }) {
   const user = await currentUser(request, env);
   const config = await readConfig(env.DB);
-  if (!user) return reply(200, { user: null, config });
+  const emailLogin = mailReady(env);
+  if (!user) return reply(200, { user: null, config, emailLogin });
   const used = await first(env.DB, 'SELECT n FROM usage WHERE user_id = ? AND day = ?', user.id, today());
   const orders = await all(
     env.DB,
@@ -165,11 +148,12 @@ async function me({ request, env }) {
   );
   return reply(200, {
     config,
+    emailLogin,
     orders,
     usedToday: used?.n ?? 0,
     trialAvailable: await trialAvailable(env.DB, user),
     school: user.school,
-    manager: !!(await first(env.DB, 'SELECT 1 AS yes FROM schools WHERE manager = ?', user.email)),
+    manager: user.verified && !!(await first(env.DB, 'SELECT 1 AS yes FROM schools WHERE manager = ?', user.email)),
     user: {
       email: user.email,
       name: user.name,
@@ -262,13 +246,18 @@ async function createOrder({ request, env, url, body, fetch }) {
 // ---------- Định tuyến ----------
 
 const ROUTES = {
-  ...configRoutes,
+  ...publishRoutes,
   ...opsRoutes,
   ...profileRoutes,
   ...schoolRoutes,
   'GET /api/auth/google': startLogin,
   'GET /api/auth/callback': finishLogin,
   'POST /api/auth/logout': logout,
+  'POST /api/auth/register': register,
+  'POST /api/auth/login': login,
+  'POST /api/auth/code': sendCode,
+  'POST /api/auth/code/login': loginWithCode,
+  'POST /api/cron/nhac-gia-han': sendReminders,
   'GET /api/me': me,
   'POST /api/usage': useOnce,
   'POST /api/event': event,
@@ -280,6 +269,7 @@ const ROUTES = {
   },
   'GET /api/content': readContent,
   'GET /api/vocab': readVocab,
+  'GET /api/bank': readBank,
   'GET /api/library': listImages,
   'GET /api/saved': listSaved,
   'POST /api/saved': addSaved,
@@ -288,22 +278,21 @@ const ROUTES = {
   'POST /api/admin/coupons': saveCoupon,
   'POST /api/admin/coupons/delete': deleteCoupon,
   'GET /api/admin/revenue': revenue,
-  'POST /api/admin/content': saveContent,
-  'POST /api/admin/vocab': saveVocab,
   'POST /api/admin/library': addImage,
   'POST /api/admin/library/delete': deleteImage,
   'GET /api/admin/audit': listAudit,
   'GET /api/admin/backup': exportBackup,
-  'POST /api/admin/backup': (context) => importBackup(context, saveConfig),
+  'POST /api/admin/backup': importBackup,
 };
 
-// Biên tập viên: nội dung, thư viện, góp ý. Còn lại chỉ quản trị viên.
-const EDITOR_PATHS = ['feedback', 'vocab', 'library', 'library/delete'].map((name) => `/api/admin/${name}`);
+// Biên tập viên: soạn nháp nội dung, thư viện, góp ý. Còn lại, gồm cả xuất bản, chỉ quản trị viên.
+const EDITOR_PATHS = ['feedback', 'draft', 'vocab', 'bank', 'library', 'library/delete'].map((name) => `/api/admin/${name}`);
 const BODY_LIMITS = {
   '/api/school': 400_000, // logo trường
   '/api/admin/config': 100_000, // ghi đè của mọi công cụ
   '/api/admin/library': 400_000,
   '/api/admin/vocab': 400_000,
+  '/api/admin/bank': 1_000_000,
   '/api/admin/backup': 13_000_000,
 };
 
@@ -318,6 +307,9 @@ export async function handle(request, env, fetch = globalThis.fetch) {
     if (admin || url.pathname.startsWith('/api/school') || url.pathname.startsWith('/api/saved') || url.pathname === '/api/profile') {
       context.user = await currentUser(request, env);
       check(context.user, 401, 'Bạn cần đăng nhập.');
+      if (url.pathname.startsWith('/api/school')) {
+        check(context.user.verified, 403, 'Gói Trường cần email đã xác thực. Bạn đăng nhập bằng Google hoặc mã qua email.');
+      }
       if (admin) {
         const allowed = context.user.admin || (context.user.editor && EDITOR_PATHS.includes(url.pathname));
         check(allowed, 403, 'Chỉ dành cho quản trị viên.');
