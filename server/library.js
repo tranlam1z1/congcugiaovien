@@ -11,21 +11,14 @@ export async function readVocab({ env }) {
   return reply(200, row ? JSON.parse(row.value) : []);
 }
 
-export async function saveVocab({ env, body }) {
-  check(Array.isArray(body.packs) && body.packs.length <= 100, 400, 'Tối đa 100 chủ đề.');
-  const packs = body.packs.map(({ grade, topic, text } = {}) => {
+export function cleanVocab(packs) {
+  check(Array.isArray(packs) && packs.length <= 100, 400, 'Tối đa 100 chủ đề.');
+  return packs.map(({ grade, topic, text } = {}) => {
     check(Number.isInteger(grade) && grade >= 1 && grade <= 12, 400, 'Lớp từ 1 đến 12.');
     check(typeof topic === 'string' && topic.trim() && topic.length <= 60, 400, 'Cần tên chủ đề (tối đa 60 ký tự).');
     check(typeof text === 'string' && text.trim() && text.length <= 3000, 400, `Chủ đề “${topic}” trống hoặc quá dài.`);
     return { grade, topic: topic.trim(), text };
   });
-  await run(
-    env.DB,
-    `INSERT INTO settings (key, value) VALUES ('vocab', ?)
-     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
-    JSON.stringify(packs),
-  );
-  return reply(204);
 }
 
 export const listImages = async ({ env }) =>

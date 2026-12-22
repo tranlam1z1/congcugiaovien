@@ -118,3 +118,43 @@ CREATE TABLE IF NOT EXISTS profiles (
   level TEXT NOT NULL DEFAULT '',
   subject TEXT NOT NULL DEFAULT ''
 );
+-- Đăng nhập bằng mật khẩu. Có dòng ở đây nghĩa là email của tài khoản CHƯA được xác thực.
+CREATE TABLE IF NOT EXISTS passwords (
+  user_id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  phone TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  fails INTEGER NOT NULL DEFAULT 0,
+  retry_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS email_codes (
+  email TEXT PRIMARY KEY,
+  hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  fails INTEGER NOT NULL DEFAULT 0,
+  sent_at TEXT NOT NULL,
+  day TEXT NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS reminders (
+  user_id INTEGER NOT NULL,
+  pro_until TEXT NOT NULL,
+  days INTEGER NOT NULL,
+  PRIMARY KEY (user_id, pro_until, days)
+);
+-- Nội dung admin soạn: nháp chờ duyệt và các bản đã xuất bản. Bản đang chạy nằm ở `settings`.
+-- AUTOINCREMENT: lưu lại nháp luôn đổi id, nên người duyệt không xuất bản nhầm bản chưa xem.
+CREATE TABLE IF NOT EXISTS drafts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL UNIQUE,
+  value TEXT NOT NULL,
+  by_email TEXT NOT NULL,
+  at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS versions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  by_email TEXT NOT NULL,
+  at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

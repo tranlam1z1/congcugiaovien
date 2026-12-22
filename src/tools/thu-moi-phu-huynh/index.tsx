@@ -1,3 +1,4 @@
+import { BankPicker } from '@/components/BankPicker';
 import { HeaderFields } from '@/components/CommonOptionFields';
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
 import { CheckboxField, SelectField, TextAreaField, TextField } from '@/components/fields';
@@ -94,6 +95,7 @@ export default function ThuMoi({ tool }: { tool: ToolMeta }) {
                 options={(Object.keys(TEMPLATES) as Template[]).map((id) => ({ value: id, label: TEMPLATES[id].label }))}
                 onChange={(template) => patch({ template, content: '' })}
               />
+              <BankPicker kind="thu-moi" onPick={(content) => patch({ content })} />
               <TextAreaField label="Nội dung" rows={5} value={options.content} placeholder={TEMPLATES[options.template].content} hint="Bỏ trống thì dùng mẫu. Tối đa 500 chữ cái." onChange={(content) => patch({ content })} />
               <TextField label="Lớp" value={options.className} maxLength={20} onChange={(className) => patch({ className })} />
               <TextField label="Thời gian" value={options.time} maxLength={60} placeholder="8 giờ, Chủ nhật ngày 20/9" onChange={(time) => patch({ time })} />

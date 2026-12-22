@@ -1,4 +1,5 @@
 // Vận hành: webhook thanh toán, tổng quan, người dùng, đơn hàng, góp ý.
+import { sendReceipt } from './mail.js';
 import { SLUG, all, check, first, hmac, reply, run, signingString, today } from './http.js';
 
 const FEEDBACK_STATUSES = ['moi', 'dang-xu-ly', 'xong', 'bo-qua'];
@@ -37,7 +38,7 @@ async function logWebhook(db, code, result) {
   );
 }
 
-async function webhook({ env, body }) {
+async function webhook({ env, body, fetch }) {
   const { data, signature } = body;
   check(env.PAYOS_CHECKSUM_KEY && data && typeof data === 'object', 400, 'Thiếu dữ liệu.');
   if (signature !== (await hmac(env.PAYOS_CHECKSUM_KEY, signingString(data)))) {
@@ -53,7 +54,10 @@ async function webhook({ env, body }) {
       check(false, 400, 'Sai số tiền.');
     }
     if (order.status === 'paid' || order.status === 'refunded') result = 'Bỏ qua (đã xử lý)';
-    else await activate(env.DB, data.orderCode);
+    else {
+      await activate(env.DB, data.orderCode);
+      await sendReceipt(env, fetch, data.orderCode);
+    }
   }
   await logWebhook(env.DB, data.orderCode, result);
   return reply(200, { success: true });
@@ -180,10 +184,11 @@ async function updateUser({ env, body, admin }) {
   } else if (body.action === 'delete') {
     // Đơn hàng giữ lại để đối soát, chỉ còn số id.
     await env.DB.batch(
-      ['sessions', 'usage', 'grants', 'saved']
+      ['sessions', 'usage', 'grants', 'saved', 'profiles', 'passwords', 'reminders']
         .map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE user_id = ?`).bind(user.id))
         .concat(
           env.DB.prepare('DELETE FROM school_members WHERE email = ?').bind(user.email),
+          env.DB.prepare('DELETE FROM email_codes WHERE email = ?').bind(user.email),
           env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
         ),
     );
@@ -208,7 +213,7 @@ async function listOrders({ env, url }) {
 }
 
 /** Mặc định: kích hoạt tay. `refund`: ghi đã hoàn tiền và thu lại đúng kỳ đã cộng. */
-async function updateOrder({ env, body }) {
+async function updateOrder({ env, body, fetch }) {
   const order = await first(env.DB, 'SELECT status FROM orders WHERE code = ?', body.code);
   check(order, 404, 'Không thấy đơn.');
   if (body.action === 'refund') {
@@ -223,6 +228,8 @@ async function updateOrder({ env, body }) {
     ]);
   } else {
     await activate(env.DB, body.code);
+    // Đơn đã trả từ trước thì kích hoạt lại không đổi gì, không gửi thêm biên nhận.
+    if (order.status === 'pending') await sendReceipt(env, fetch, body.code);
   }
   return reply(204);
 }

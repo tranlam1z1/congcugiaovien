@@ -30,6 +30,8 @@ export function Privacy() {
               Nếu bạn đăng nhập, máy chủ lưu email, tên, gói, đơn hàng và số lượt in mỗi ngày. Cookie
               chỉ dùng để giữ đăng nhập.
             </li>
+            <li>Nếu bạn tạo tài khoản bằng mật khẩu, máy chủ lưu thêm tên đăng nhập, số điện thoại và mã băm của mật khẩu.</li>
+            <li>Mã đăng nhập, biên nhận và nhắc gia hạn được gửi qua dịch vụ email Resend.</li>
             <li>Khi bạn bấm “Lưu mẫu”, nội dung và tùy chọn của công cụ đó được lưu vào tài khoản. Không nhập tên học sinh vào nội dung lưu.</li>
             <li>Nếu bạn dùng thử Pro, mã băm email được giữ lại cả khi xoá tài khoản để mỗi email chỉ thử một lần.</li>
             <li>Nếu bạn dùng gói Trường, người quản lý trường xem được email và số lượt in của bạn.</li>

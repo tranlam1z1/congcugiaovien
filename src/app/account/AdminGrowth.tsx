@@ -1,9 +1,9 @@
 /** Mã giảm giá, doanh thu, thông báo và trang tĩnh. */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { NumberField, SelectField, TextAreaField, TextField } from '@/components/fields';
-import { api } from '@/core/account';
 import type { Content, Notice } from '@/core/content';
 import { Table, useAdmin } from './adminShared';
+import { useDraft } from './useDraft';
 
 const money = (n: number) => `${n.toLocaleString('vi-VN')} đ`;
 const DATE_HINT = 'Dạng 2027-01-31, để trống là không giới hạn.';
@@ -116,26 +116,15 @@ const PAGE_LABELS = {
 } as const;
 
 export function ContentEditor() {
-  const [content, setContent] = useState<Content>();
-  const [status, setStatus] = useState('');
-
-  // Lấy bản đang chạy từ server, không dùng bản nhớ trên máy.
-  useEffect(() => {
-    api<Content>('content').then(setContent, (cause: Error) => setStatus(cause.message));
-  }, []);
+  const { value: content, setValue: setContent, status, save: saveDraft } = useDraft<Content>('content');
 
   if (!content) return <p role="status">{status || 'Đang tải…'}</p>;
 
   const setNotice = (patch: Partial<Notice>) =>
     setContent({ ...content, notice: { ...content.notice, ...patch } });
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    try {
-      await api('admin/content', content);
-      setStatus('Đã lưu, áp dụng ngay.');
-    } catch (cause) {
-      setStatus((cause as Error).message);
-    }
+    void saveDraft(content);
   };
 
   return (
@@ -156,7 +145,7 @@ export function ContentEditor() {
       ))}
       {status && <p role="status">{status}</p>}
       <button type="submit" className="btn btn-primary self-start">
-        Lưu nội dung
+        Lưu nháp nội dung
       </button>
     </form>
   );

@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo } from 'react';
 import { ClassListPanel } from '@/components/ClassListPanel';
 import { SelectField, TextField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
+import { byGroup, useBank } from '@/core/bank';
 import { activeClass, parseStudents } from '@/core/classes/model';
 import { useClassStore } from '@/core/classes/useClassStore';
 import { MAX_HEADING_LENGTH } from '@/core/print/SheetHeader';
@@ -29,10 +30,12 @@ export default function NhanXetHocSinh({ tool }: { tool: ToolMeta }) {
   const classes = useClassStore();
   const current = activeClass(classes.store);
   const students = useMemo(() => parseStudents(current.text), [current.text]);
+  const bank = useBank('nhan-xet');
+  const extra = useMemo(() => byGroup(bank), [bank]);
   // Phải giữ nguyên mảng khi không có gì đổi, nếu không `useDeferredValue` vẽ lại mãi.
   const lines = useMemo(
-    () => buildLines(current.id, students, resolve(options)),
-    [current.id, students, options],
+    () => buildLines(current.id, students, resolve(options), extra),
+    [current.id, students, options, extra],
   );
   const hasRecords = Object.keys(settings.records).length > 0;
 
@@ -139,7 +142,7 @@ export default function NhanXetHocSinh({ tool }: { tool: ToolMeta }) {
               patch({
                 records: {
                   ...settings.records,
-                  ...Object.fromEntries(targets.map((l) => [l.key, rewritten(l, settings)])),
+                  ...Object.fromEntries(targets.map((l) => [l.key, rewritten(l, settings, extra)])),
                 },
               })
             }

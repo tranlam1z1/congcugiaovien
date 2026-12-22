@@ -138,7 +138,7 @@ export function Settings() {
       </div>
       {status && <p role="status">{status}</p>}
       <button type="submit" className="btn btn-primary self-start">
-        Lưu cấu hình
+        Lưu nháp cấu hình
       </button>
     </form>
   );

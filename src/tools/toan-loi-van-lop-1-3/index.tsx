@@ -4,6 +4,7 @@ import { FontFields, HeaderFields, SheetCountFields } from '@/components/CommonO
 import { COMMON_DEFAULTS, sheetNames } from '@/components/commonOptions';
 import { NumberField, SelectField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
+import { byGroup, useBank } from '@/core/bank';
 import { intIn, oneOf, someOf } from '@/core/options';
 import { AnswerPages } from '@/core/print/AnswerPages';
 import { BlockPages, BODY_WIDTH_MM, type Block } from '@/core/print/BlockPages';
@@ -83,13 +84,16 @@ export default function ToanLoiVan({ tool }: { tool: ToolMeta }) {
   const kinds = someOf(options.kinds, GRADE_KINDS[grade], GRADE_KINDS[grade]);
   const count = intIn(options.count, 1, 12, 3);
 
+  const bank = useBank('loi-van');
+  const templates = useMemo(() => byGroup(bank), [bank]);
+
   const sheets = useMemo(
     () =>
       sheetNames(options).map((studentName, index) => ({
         studentName,
-        problems: generate(kinds, count, grade, range, deriveSeed(options.seed, index)),
+        problems: generate(kinds, count, grade, range, deriveSeed(options.seed, index), templates),
       })),
-    [options.students, options.copies, options.seed, options.kinds, count, grade, range],
+    [options.students, options.copies, options.seed, options.kinds, count, grade, range, templates],
   );
 
   const font = getPrintFont(options.font);

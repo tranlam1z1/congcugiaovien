@@ -48,7 +48,7 @@ Phần công khai là web tĩnh (SPA + prerender) chạy hoàn toàn trên trìn
 | --- | --- | --- |
 | Khung | Vite + React 18 + TypeScript | Code-splitting theo từng công cụ (React.lazy) |
 | Định tuyến | React Router, URL tiếng Việt không dấu (/phieu-toan, /lop-1) | Prerender tĩnh để SEO (vite-plugin-ssg hoặc react-snap) |
-| Giao diện | Tailwind CSS + bộ component riêng | Font: Be Vietnam Pro (UI), font viết tay tiểu học tự host |
+| Giao diện | Tailwind CSS + bộ component riêng | Font: Nunito (tiêu đề), Nunito Sans (UI), Be Vietnam Pro (phiếu in), font viết tay tiểu học tự host |
 | Trạng thái | Zustand hoặc useState + hook useLocalState | Lưu tùy chọn mỗi công cụ vào localStorage |
 | Dữ liệu lớn | IndexedDB (idb-keyval) | Danh sách học sinh, điểm danh, thu nộp |
 | In / PDF | CSS @page A4 + window.print(); xuất PDF bằng pdf-lib hoặc html2canvas + jsPDF | In là đường chính, PDF là phụ |
@@ -408,7 +408,7 @@ Registry thêm trường `access: 'guest' \| 'free' \| 'pro'`; giá trị thật
 
 ### Đăng nhập
 
-- **Cách đăng nhập:** Google, hoặc mã 6 số gửi qua email (không dùng mật khẩu để đỡ quên). Thư viện đề xuất: Better Auth chạy trên Cloudflare Workers + D1.
+- **Cách đăng nhập:** Google, mã 6 số gửi qua email, hoặc tên đăng nhập và mật khẩu. Tài khoản mật khẩu chưa xác thực email nên không có quyền quản trị, gói Trường hay dùng thử Pro.
 - **Hồ sơ:** họ tên, email, trường, cấp dạy, môn (tuỳ chọn, dùng để gợi ý công cụ).
 - **Phiên:** cookie HttpOnly, 30 ngày; tối đa 3 thiết bị đăng nhập cùng lúc để hạn chế chia sẻ tài khoản Pro.
 - **Admin:** dùng cùng hệ tài khoản với vai trò admin, và `/admin` được bọc thêm Cloudflare Access (hai lớp).

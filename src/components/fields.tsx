@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
 function Field({
   label,
@@ -33,6 +33,8 @@ export function TextField({
   placeholder,
   hint,
   maxLength,
+  type = 'text',
+  ...input
 }: {
   label: string;
   value: string;
@@ -40,13 +42,15 @@ export function TextField({
   placeholder?: string;
   hint?: string;
   maxLength?: number;
-}) {
+  type?: 'text' | 'email' | 'tel' | 'password';
+} & Pick<InputHTMLAttributes<HTMLInputElement>, 'autoComplete' | 'inputMode' | 'required'>) {
   return (
     <Field label={label} hint={hint}>
       {(props) => (
         <input
           {...props}
-          type="text"
+          {...input}
+          type={type}
           className="input"
           value={value}
           placeholder={placeholder}

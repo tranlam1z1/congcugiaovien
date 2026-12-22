@@ -1,8 +1,11 @@
+import { useMemo } from 'react';
 import { COMMON_DEFAULTS } from '@/components/commonOptions';
 import { CheckboxField, SelectField, TextField } from '@/components/fields';
 import { ToolLayout } from '@/components/ToolLayout';
 import { PICTURES, THEMES, type Picture } from '@/core/art/pictures';
 import { PictureSvg } from '@/core/art/PictureSvg';
+import { toPicture } from '@/core/art/customPicture';
+import { useBank } from '@/core/bank';
 import { oneOf } from '@/core/options';
 import { A4Page } from '@/core/print/A4Page';
 import { BODY_WIDTH_MM, bodyHeights } from '@/core/print/BlockPages';
@@ -26,7 +29,10 @@ export default function TranhToMau({ tool }: { tool: ToolMeta }) {
   const [options, patch, reset] = useToolOptions(tool.slug, DEFAULTS);
   const perPage = oneOf(options.perPage, [1, 2] as const, 1);
   const chosen = Array.isArray(options.pictures) ? options.pictures : DEFAULTS.pictures;
-  const selected = PICTURES.filter((p) => chosen.includes(p.id));
+  const custom = useBank('tranh');
+  const pictures = useMemo(() => [...PICTURES, ...custom.map(toPicture)], [custom]);
+  const themes = custom.length ? [...THEMES, { id: 'them', name: 'Tranh mới' }] : THEMES;
+  const selected = pictures.filter((p) => chosen.includes(p.id));
   const toggle = (ids: string[], on: boolean) =>
     patch({
       pictures: on ? [...new Set([...chosen, ...ids])] : chosen.filter((id) => !ids.includes(id)),
@@ -73,18 +79,18 @@ export default function TranhToMau({ tool }: { tool: ToolMeta }) {
           content: (
             <>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn" onClick={() => toggle(PICTURES.map((p) => p.id), true)}>
+                <button type="button" className="btn" onClick={() => toggle(pictures.map((p) => p.id), true)}>
                   Chọn tất cả
                 </button>
                 <button type="button" className="btn" onClick={() => patch({ pictures: [] })}>
                   Bỏ chọn
                 </button>
               </div>
-              {THEMES.map((theme) => (
+              {themes.map((theme) => (
                 <fieldset key={theme.id}>
                   <legend className="font-semibold">{theme.name}</legend>
                   <div className="grid grid-cols-3 gap-2">
-                    {PICTURES.filter((p) => p.theme === theme.id).map((picture) => (
+                    {pictures.filter((p) => p.theme === theme.id).map((picture) => (
                       <button
                         key={picture.id}
                         type="button"

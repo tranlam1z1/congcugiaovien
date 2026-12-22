@@ -32,7 +32,8 @@ export const THEMES = [
   { id: 'tet', name: 'Tết' },
   { id: 'trung-thu', name: 'Trung thu' },
 ] as const;
-export type ThemeId = (typeof THEMES)[number]['id'];
+/** 'them': tranh admin tải lên. */
+export type ThemeId = (typeof THEMES)[number]['id'] | 'them';
 
 export type Picture = {
   id: string;
@@ -41,6 +42,8 @@ export type Picture = {
   regions: Region[];
   /** Nét vẽ thêm trên cùng, không tô. */
   lines?: string;
+  /** Khung vẽ khi khác 100 × 100. */
+  box?: { x: number; y: number; side: number };
 };
 
 type Point = readonly [number, number];

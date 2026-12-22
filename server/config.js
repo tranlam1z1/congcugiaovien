@@ -1,5 +1,5 @@
 // Cấu hình gói, quyền, ghi đè công cụ và thông tin site.
-import { SLUG, check, first, reply, run } from './http.js';
+import { SLUG, check, first } from './http.js';
 
 export const DEFAULT_CONFIG = {
   priceMonth: 49000,
@@ -95,7 +95,7 @@ function extras(body) {
   return config;
 }
 
-export async function saveConfig({ env, body }) {
+export function cleanConfig(body) {
   const config = {};
   for (const key of ['priceMonth', 'priceYear', 'limitGuest', 'limitFree']) {
     check(Number.isInteger(body[key]) && body[key] >= 0, 400, `${key} phải là số nguyên không âm.`);
@@ -110,15 +110,5 @@ export async function saveConfig({ env, body }) {
   );
   config.access = Object.fromEntries(entries);
   Object.assign(config, extras(body));
-  await run(
-    env.DB,
-    `INSERT INTO settings (key, value) VALUES ('config', ?)
-     ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
-    JSON.stringify(config),
-  );
-  return reply(204);
+  return config;
 }
-
-export const routes = {
-  'POST /api/admin/config': saveConfig,
-};
