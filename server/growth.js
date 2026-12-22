@@ -1,10 +1,9 @@
 // Dùng thử Pro, mã giảm giá, doanh thu, thông báo và trang tĩnh (PRD mục 6, 7).
-import { all, check, first, reply, run, sha256, today } from './http.js';
+import { all, check, first, isDay, reply, run, sha256, today } from './http.js';
 
 const TRIAL_DAYS = 7;
 const MIN_AMOUNT = 2000; // PayOS không nhận đơn nhỏ hơn.
 const CODE = /^[A-Z0-9]{2,20}$/;
-const DAY = /^(\d{4}-\d{2}-\d{2})?$/;
 
 const normalize = (code) => String(code ?? '').trim().toUpperCase();
 
@@ -66,7 +65,7 @@ export async function saveCoupon({ env, body }) {
   check(whole(percent) && percent <= 99 && whole(amount), 400, 'Mức giảm không hợp lệ.');
   check((percent > 0) !== (amount > 0), 400, 'Chọn một trong hai: giảm theo % hoặc theo số tiền.');
   check(whole(maxUses), 400, 'Số lượt không hợp lệ.');
-  check(typeof expires === 'string' && DAY.test(expires), 400, 'Ngày hết hạn không hợp lệ.');
+  check(expires === '' || isDay(expires), 400, 'Ngày hết hạn không hợp lệ.');
   check(['', 'month', 'year'].includes(period), 400, 'Kỳ hạn không hợp lệ.');
   await run(
     env.DB,
@@ -126,7 +125,7 @@ export function cleanContent(body) {
     return value;
   };
   const day = (value) => {
-    check(DAY.test(text(value, 10)), 400, 'Ngày không hợp lệ.');
+    check(text(value, 10) === '' || isDay(value), 400, 'Ngày không hợp lệ.');
     return value;
   };
   const { notice = {}, pages = {} } = body;

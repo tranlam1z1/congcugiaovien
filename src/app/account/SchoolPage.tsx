@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { TextField } from '@/components/fields';
 import { ImageField } from '@/components/ImageField';
 import { api, useMe, type Me } from '@/core/account';
+import { MAX_IMAGE_CHARS } from '@/core/library';
 import { Table, useAdmin } from './adminShared';
 
 type School = {
@@ -66,7 +67,7 @@ function JoinForm() {
   );
 }
 
-function SchoolCard({ school, send }: { school: School; send: (path: string, body: unknown) => Promise<void> }) {
+function SchoolCard({ school, send }: { school: School; send: (path: string, body: unknown) => Promise<boolean> }) {
   const [email, setEmail] = useState('');
   const invite = (event: FormEvent) => {
     event.preventDefault();
@@ -115,6 +116,7 @@ function SchoolCard({ school, send }: { school: School; send: (path: string, bod
         label="Tải logo trường"
         value={school.logo}
         maxSize={300}
+        maxChars={MAX_IMAGE_CHARS}
         onChange={(data) => send('school', { id: school.id, action: 'logo', data })}
       />
       <Table head={['Email', 'Lượt in 30 ngày', 'Thao tác']}>

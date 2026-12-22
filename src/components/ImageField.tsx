@@ -11,6 +11,7 @@ export function ImageField({
   value,
   onChange,
   maxSize,
+  maxChars,
 }: {
   label: string;
   /** Data URL, rỗng khi chưa chọn. */
@@ -18,6 +19,8 @@ export function ImageField({
   onChange: (value: string) => void;
   /** Cạnh dài tối đa (px). */
   maxSize?: number;
+  /** Độ dài data URL tối đa; ảnh nặng hơn thì thu nhỏ thêm. */
+  maxChars?: number;
 }) {
   const [me] = useMe();
   const pickSchoolLogo = () => {
@@ -50,7 +53,7 @@ export function ImageField({
               if (!file) return;
               try {
                 setError('');
-                onChange(await readImageFile(file, maxSize));
+                onChange(await readImageFile(file, maxSize, maxChars));
               } catch {
                 setError('Chưa mở được ảnh này. Chọn file PNG hoặc JPG khác.');
               }

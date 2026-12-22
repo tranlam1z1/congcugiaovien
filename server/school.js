@@ -1,5 +1,5 @@
 // Gói Trường (PRD mục 7). Người quản lý chỉ thấy email và số lượt in, không thấy nội dung.
-import { SLUG, all, check, first, reply, run, today } from './http.js';
+import { SLUG, all, check, first, isDay, reply, run, today } from './http.js';
 import { PRIVATE_KEYS } from './saved.js';
 import { checkImage } from './library.js';
 
@@ -33,10 +33,11 @@ export async function saveSchool({ env, body }) {
   check(name, 400, 'Cần tên trường.');
   check(Number.isInteger(seats) && seats > 0 && seats <= 1000, 400, 'Số ghế từ 1 đến 1000.');
   check(EMAIL.test(manager), 400, 'Email người quản lý không hợp lệ.');
-  check(/^\d{4}-\d{2}-\d{2}$/.test(expires), 400, 'Ngày hết hạn dạng 2027-01-31.');
+  check(isDay(expires), 400, 'Ngày hết hạn phải có thật, dạng 2027-01-31.');
   const values = [name, seats, manager, expires, note];
   if (id) {
-    await run(env.DB, 'UPDATE schools SET name = ?, seats = ?, manager = ?, expires = ?, note = ? WHERE id = ?', ...values, id);
+    const result = await run(env.DB, 'UPDATE schools SET name = ?, seats = ?, manager = ?, expires = ?, note = ? WHERE id = ?', ...values, id);
+    check(result.meta?.changes ?? result.changes, 404, 'Gói trường này đã bị xoá.');
   } else {
     await run(env.DB, 'INSERT INTO schools (name, seats, manager, expires, note) VALUES (?, ?, ?, ?, ?)', ...values);
   }

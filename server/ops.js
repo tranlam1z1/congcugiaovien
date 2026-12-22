@@ -142,29 +142,43 @@ async function overview({ env, url }) {
   });
 }
 
+/** LIKE của SQLite chỉ bỏ qua hoa thường với chữ không dấu: tìm thêm dạng thường, hoa, hoa đầu từ. */
+function spellings(q) {
+  const lower = q.normalize('NFC').toLowerCase();
+  return [lower, lower.toUpperCase(), lower.replace(/(^|\s)\S/gu, (start) => start.toUpperCase())];
+}
+
 async function listUsers({ env, url }) {
-  const q = `%${url.searchParams.get('q') ?? ''}%`;
+  const names = spellings(url.searchParams.get('q') ?? '').map((q) => `%${q}%`);
   return reply(
     200,
     await all(
       env.DB,
       `SELECT id, email, name, pro_until, locked, created_at,
-              (SELECT coalesce(sum(n), 0) FROM usage WHERE user_id = users.id AND day LIKE ?2) AS used_month
-       FROM users WHERE email LIKE ?1 OR name LIKE ?1 ORDER BY id DESC LIMIT 100`,
-      q,
+              (SELECT coalesce(sum(n), 0) FROM usage WHERE user_id = users.id AND day LIKE ?4) AS used_month
+       FROM users WHERE email LIKE ?1 OR name LIKE ?1 OR name LIKE ?2 OR name LIKE ?3 ORDER BY id DESC LIMIT 100`,
+      ...names,
       `${today().slice(0, 7)}%`,
     ),
   );
 }
 
-async function updateUser({ env, body, admin }) {
+/** Đủ để nhận ra người khi tra nhật ký mà không giữ nguyên email sau khi xoá tài khoản. */
+const maskEmail = (email) => email.replace(/^(.{1,2})[^@]*/, '$1***');
+
+async function updateUser(context) {
+  const { env, body, admin } = context;
   const user = await first(env.DB, 'SELECT id, email FROM users WHERE id = ?', body.id);
   check(user, 404, 'Không thấy người dùng.');
+  const onSelf = user.id === admin.id && ['lock', 'delete'].includes(body.action);
+  check(!onSelf, 409, 'Bạn không thể khoá hay xoá tài khoản đang đăng nhập.');
+  context.logged = { id: user.id, action: body.action, email: maskEmail(user.email) };
   if (body.action === 'grant') {
     const days = Number(body.days);
     const reason = String(body.reason ?? '').trim();
     check(Number.isInteger(days) && days > 0 && days <= 3660, 400, 'Số ngày không hợp lệ.');
     check(reason, 400, 'Cần ghi lý do.');
+    Object.assign(context.logged, { days, reason });
     await env.DB.batch([
       env.DB.prepare(
         `UPDATE users SET pro_until = datetime(max(coalesce(pro_until, ''), datetime('now')), ?) WHERE id = ?`,
@@ -198,15 +212,24 @@ async function updateUser({ env, body, admin }) {
   return reply(204);
 }
 
+/** `?n=` là số mục cần hiện, `?q=` là chữ cần tìm. */
+function page(url) {
+  const n = Number(url.searchParams.get('n'));
+  return { q: (url.searchParams.get('q') ?? '').trim(), limit: Number.isInteger(n) && n > 0 ? n : 200 };
+}
+
 async function listOrders({ env, url }) {
-  // `?all=1`: xuất Excel cần đủ đơn, màn hình chỉ cần 200 đơn mới.
-  const limit = url.searchParams.get('all') ? -1 : 200;
+  const { q, limit } = page(url);
   return reply(200, {
     orders: await all(
       env.DB,
       `SELECT o.code, o.period, o.amount, o.status, o.created_at, o.paid_at, u.email
-       FROM orders o LEFT JOIN users u ON u.id = o.user_id ORDER BY o.created_at DESC LIMIT ?`,
-      limit,
+       FROM orders o LEFT JOIN users u ON u.id = o.user_id
+       WHERE ?1 = '' OR instr(o.code, ?1) OR instr(lower(u.email), lower(?1))
+       ORDER BY o.created_at DESC, o.code DESC LIMIT ?2`,
+      q,
+      // `?all=1`: xuất Excel cần đủ đơn.
+      url.searchParams.get('all') ? -1 : limit,
     ),
     log: await all(env.DB, 'SELECT id, at, code, result FROM webhook_log ORDER BY id DESC LIMIT 550'),
   });
@@ -234,7 +257,8 @@ async function updateOrder({ env, body, fetch }) {
   return reply(204);
 }
 
-async function listFeedback({ env }) {
+async function listFeedback({ env, url }) {
+  const { q, limit } = page(url);
   return reply(
     200,
     await all(
@@ -242,7 +266,9 @@ async function listFeedback({ env }) {
       `SELECT g.id, g.created_at, g.subject, g.message, g.email, coalesce(s.status, 'moi') AS status,
               coalesce(x.note, '') AS note, coalesce(x.tool, '') AS tool
        FROM gop_y g LEFT JOIN gop_y_status s ON s.id = g.id LEFT JOIN gop_y_note x ON x.id = g.id
-       ORDER BY g.id DESC LIMIT 200`,
+       WHERE ?1 = '' OR instr(lower(g.email), lower(?1)) ORDER BY g.id DESC LIMIT ?2`,
+      q,
+      limit,
     ),
   );
 }

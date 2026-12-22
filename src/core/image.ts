@@ -15,18 +15,22 @@ export const loadImage = (src: string) =>
     image.src = src;
   });
 
-/** Đọc file ảnh thành PNG data URL, thu nhỏ để cạnh dài không quá `maxSize` px. */
-export async function readImageFile(file: File, maxSize = 600): Promise<string> {
+/** Đọc file ảnh thành PNG data URL, thu nhỏ để cạnh dài không quá `maxSize` px và chuỗi không quá `maxChars`. */
+export async function readImageFile(file: File, maxSize = 600, maxChars = Infinity): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
     // SVG không khai kích thước thì lấy khung vuông.
     const width = image.naturalWidth || maxSize;
     const height = image.naturalHeight || maxSize;
-    const scale = Math.min(1, maxSize / Math.max(width, height));
-    const canvas = toCanvas(width * scale, height * scale);
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/png');
+    let scale = Math.min(1, maxSize / Math.max(width, height));
+    for (;;) {
+      const canvas = toCanvas(width * scale, height * scale);
+      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL('image/png');
+      if (data.length <= maxChars || Math.max(canvas.width, canvas.height) === 1) return data;
+      scale *= 0.8;
+    }
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -162,6 +162,25 @@ describe('quản trị', () => {
     expect((await me(cookie)).user).toBeNull();
   });
 
+  test('admin không tự khoá hay tự xoá chính mình', async () => {
+    const admin = await login('chu@x.vn');
+    const { id } = env.DB.sqlite.prepare("SELECT id FROM users WHERE email = 'chu@x.vn'").get();
+    for (const action of ['lock', 'delete']) {
+      expect((await call('/api/admin/users', { cookie: admin, body: { id, action } })).status).toBe(409);
+    }
+    expect((await me(admin)).user.admin).toBe(true);
+  });
+
+  test('tìm người dùng không phân biệt hoa thường, kể cả chữ có dấu', async () => {
+    const admin = await login('chu@x.vn');
+    env.DB.sqlite.exec("INSERT INTO users (email, name) VALUES ('anh@x.vn', 'Đặng Ánh'), ('hoa@x.vn', 'ĐỖ THỊ HOA')");
+    const find = async (q) =>
+      (await (await call(`/api/admin/users?q=${encodeURIComponent(q)}`, { cookie: admin })).json()).map((u) => u.email);
+    for (const q of ['đặng ánh', 'ĐẶNG', 'ánh', 'ặng', 'đặng'.normalize('NFD'), 'ANH@']) expect(await find(q)).toEqual(['anh@x.vn']);
+    expect(await find('đỗ thị')).toEqual(['hoa@x.vn']);
+    expect(await find('không có')).toEqual([]);
+  });
+
   test('tổng quan đếm sự kiện ẩn danh', async () => {
     await call('/api/event', { body: { tool: 'sudoku', kind: 'print' } });
     const admin = await login('chu@x.vn');
@@ -215,6 +234,7 @@ describe('dùng thử và mã giảm giá', () => {
     expect((await coupon(cookie)).status).toBe(403);
     expect((await coupon(admin, { percent: 100 })).status).toBe(400);
     expect((await coupon(admin, { percent: 10, amount: 1000 })).status).toBe(400);
+    expect((await coupon(admin, { expires: '2027-99-99' })).status).toBe(400);
     expect((await buy(cookie, { coupon: 'KHONGCO' })).status).toBe(400);
     await coupon(admin, { code: 'CU', expires: '2000-01-01' });
     await coupon(admin, { code: 'NAM', period: 'year' });
