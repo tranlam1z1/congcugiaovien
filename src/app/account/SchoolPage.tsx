@@ -1,5 +1,6 @@
 /** Trang gói Trường: giáo viên nhập mã mời, người quản lý quản ghế, logo, thư viện. Quyền kiểm ở server. */
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import { TextField } from '@/components/fields';
 import { ImageField } from '@/components/ImageField';
 import { api, useMe, type Me } from '@/core/account';
@@ -34,7 +35,9 @@ export default function SchoolPage() {
 function JoinForm() {
   const [me, setMe] = useMe();
   // Link mời chỉ điền sẵn mã; giáo viên vẫn phải bấm mới vào trường.
-  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('ma') ?? '');
+  // Không dùng `location`: trang này được dựng HTML sẵn trên Node khi build.
+  const [params] = useSearchParams();
+  const [code, setCode] = useState(params.get('ma') ?? '');
   const [message, setMessage] = useState('');
   const join = async (event: FormEvent) => {
     event.preventDefault();

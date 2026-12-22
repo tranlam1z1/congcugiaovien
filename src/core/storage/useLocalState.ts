@@ -2,7 +2,8 @@ import { useCallback, useSyncExternalStore, type SetStateAction } from 'react';
 
 const PREFIX = 'kcc:';
 
-type Cached = { raw: string | null; value: unknown };
+/** Giá trị đã đọc, tách theo `fallback`: hai nơi đọc cùng khoá có thể có mặc định khác nhau. */
+type Cached = { raw: string | null; values: Map<unknown, unknown> };
 
 const cache = new Map<string, Cached>();
 const listeners = new Set<() => void>();
@@ -37,11 +38,10 @@ function parse<T>(raw: string | null, fallback: T): T {
 
 function snapshot<T>(key: string, fallback: T): T {
   const raw = readRaw(key);
-  const hit = cache.get(key);
-  if (hit && hit.raw === raw) return hit.value as T;
-  const value = parse(raw, fallback);
-  cache.set(key, { raw, value });
-  return value;
+  let hit = cache.get(key);
+  if (hit?.raw !== raw) cache.set(key, (hit = { raw, values: new Map() }));
+  if (!hit.values.has(fallback)) hit.values.set(fallback, parse(raw, fallback));
+  return hit.values.get(fallback) as T;
 }
 
 function write(key: string, raw: string | null) {
